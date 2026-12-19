@@ -1,3 +1,4 @@
+import {hair} from './hair.js';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -72,7 +73,7 @@ export function diver(){
   light(0xfff2db,-2,3,-3,3);
   const fill=light(0xb8d5ff,1,1,4,.48);
   ball(body,dark,0,.095,0,.22,.215,.157);
-  ball(body,white,0,.325,0,.251,.334,.171);
+  const torso=ball(body,white,0,.325,0,.251,.334,.171);
   ball(body,rubber,0,.535,0,.244,.127,.173);
   ring(body,steel,.59,.201,.205,.064);
   ring(body,seam,.619,.2,.207,.024);
@@ -89,23 +90,45 @@ export function diver(){
     box(helmet,ember,s*.187,-.015,.067,.032,.072,.028);
     cable(helmet,seam,[[s*.082,-.13,.123],[s*.129,0,.154],[s*.11,.123,.108],[s*.07,.182,0]],.004);
   }
-  // Harness, air supply, and reserve pack.
-  box(body,dark,0,.308,.145,.397,.528,.214,.065);
-  box(body,seam,0,.325,.209,.374,.501,.153,.041);
-  box(body,shell,0,.325,.228,.35,.478,.147,.035);
-  box(body,rubber,0,.327,.301,.292,.412,.038,.025);
-  box(body,ember,0,.351,.323,.251,.307,.032,.022);
-  box(body,dark,0,.392,.341,.186,.105,.012,.013);
-  for(let j=0;j<3;j++)box(body,led,0,.42-j*.028,.349,.137,.011,.006);
-  for(let j=-2;j<=2;j++)box(body,steel,.039*j,.144,.324,.021,.045,.008);
+  // A fitted flight suit and a full-face helmet for the alternate pilot.
+  const nova=group(helmet);
+  ball(nova,dark,0,.025,-.096,.208,.158,.147);
+  ball(nova,mat(0xb76423,.7,.18),0,.026,-.11,.203,.138,.145);
+  box(nova,shell,0,-.115,-.134,.30,.094,.19,.044);
+  box(nova,dark,0,-.117,-.227,.141,.043,.02);
   for(const s of [-1,1]){
-    box(body,steel,s*.167,.325,.293,.017,.352,.02);
-    for(const y of [.145,.29,.49])box(body,dark,s*.184,y,.243,.04,.039,.098);
-    cable(body,rubber,[[s*.176,.409,.214],[s*.249,.34,.112],[s*.232,.125,.117],[s*.118,.019,.178],[s*.069,.105,.22]],.025);
-    cable(body,gold,[[s*.188,.35,.214],[s*.247,.248,.161],[s*.218,.097,.176],[s*.135,.052,.203],[s*.103,.101,.22]],.01);
-    box(body,dark,s*.163,.047,.114,.065,.19,.051).rotation.z=-s*.49;
-    box(body,steel,s*.15,.016,.147,.073,.049,.032).rotation.z=-s*.49;
+    cable(nova,ember,[[s*.09,-.099,.14],[s*.097,.05,.172],[s*.075,.179,.066],[s*.06,.193,-.043]],.009);
+    box(nova,steel,s*.174,-.086,-.094,.052,.115,.137,.024);
+    box(nova,ember,s*.181,-.085,-.136,.051,.037,.086,.013);
   }
+  const movement=hair(pivot,body,helmet);
+  const harness=group(body);
+  // Harness, air supply, and reserve pack.
+  box(harness,dark,0,.308,.145,.397,.528,.214,.065);
+  box(harness,seam,0,.325,.209,.374,.501,.153,.041);
+  box(harness,shell,0,.325,.228,.35,.478,.147,.035);
+  box(harness,rubber,0,.327,.301,.292,.412,.038,.025);
+  box(harness,ember,0,.351,.323,.251,.307,.032,.022);
+  box(harness,dark,0,.392,.341,.186,.105,.012,.013);
+  for(let j=0;j<3;j++)box(harness,led,0,.42-j*.028,.349,.137,.011,.006);
+  for(let j=-2;j<=2;j++)box(harness,steel,.039*j,.144,.324,.021,.045,.008);
+  for(const s of [-1,1]){
+    box(harness,steel,s*.167,.325,.293,.017,.352,.02);
+    for(const y of [.145,.29,.49])box(harness,dark,s*.184,y,.243,.04,.039,.098);
+    cable(harness,rubber,[[s*.176,.409,.214],[s*.249,.34,.112],[s*.232,.125,.117],[s*.118,.019,.178],[s*.069,.105,.22]],.025);
+    cable(harness,gold,[[s*.188,.35,.214],[s*.247,.248,.161],[s*.218,.097,.176],[s*.135,.052,.203],[s*.103,.101,.22]],.01);
+    box(harness,dark,s*.163,.047,.114,.065,.19,.051).rotation.z=-s*.49;
+    box(harness,steel,s*.15,.016,.147,.073,.049,.032).rotation.z=-s*.49;
+  }
+  const vest=group(body);
+  for(const s of [-1,1]){
+    cable(vest,rubber,[[s*.15,.55,-.08],[s*.169,.49,-.124],[s*.104,.32,-.163],[s*.143,.12,-.104]],.026);
+    box(vest,steel,s*.149,.437,-.144,.063,.067,.032,.008).rotation.z=-s*.22;
+    box(vest,ember,s*.149,.437,-.164,.039,.033,.008).rotation.z=-s*.22;
+  }
+  box(vest,dark,0,.31,-.161,.196,.115,.046,.026);
+  box(vest,seam,0,.31,-.189,.151,.083,.011,.016);
+  box(vest,led,0,.31,-.196,.092,.016,.009);
   const limbs=[];
   for(const s of [-1,1]){
     const arm=group(body,s*.231,.473,0);
@@ -158,12 +181,17 @@ export function diver(){
     limbs.push({s,arm,fore,leg,shin});
   }
   const chute=makeChute(pivot);
-  return (renderer,aspect,state,{orbitYaw,orbitPitch})=>{
+  return (renderer,aspect,state,{orbitYaw,orbitPitch,classic,dt})=>{
     const {time:t,dive:d,open:p,bank:b,lean:f}=state;
     const wave=Math.sin(t*1.63),wobble=Math.sin(t*.83);
     camera.aspect=aspect;
     camera.rotation.set(-orbitPitch,-orbitYaw,0,'YXZ');
     camera.position.set(0,0,(6.1+.85*d+5.95*p)*Math.max(1,.82/aspect)).applyQuaternion(camera.quaternion);
+    nova.visible=vest.visible=!classic;
+    harness.scale.setScalar(classic?1:.88);
+    harness.position.y=classic?0:.008;
+    torso.scale.x=classic ? .251 : .212;
+    body.scale.set(classic?1:.92,1,classic?1:.94);
     camera.updateProjectionMatrix();
     pivot.position.set(.26*b+.043*wobble,-.14+.04*wave-.21*f*(1-p)-1.46*p,0);
     pivot.rotation.z=-(.31-.14*p)*b+.038*wobble;
@@ -171,6 +199,9 @@ export function diver(){
     helmet.rotation.x=.20+.08*wobble;
     helmet.rotation.y=.28*b+.13*Math.sin(t*.9);
     for(const {s,arm,fore,leg,shin} of limbs){
+      arm.position.x=s*(classic ? .231 : .212);
+      arm.scale.set(classic?1:.91,1,classic?1:.91);
+      leg.scale.set(classic?1:.94,classic?1:1.045,classic?1:.95);
       arm.rotation.z=s*(1.32+.07*wave+.11*s*b-1.03*d+.32*d*Math.abs(b)+.81*p);
       arm.rotation.x=-.14+.2*s*b+.08*Math.cos(t*1.3+s);
       fore.rotation.z=s*(.85+.08*Math.sin(t*1.2+s)-.68*d+.42*p);
@@ -180,6 +211,7 @@ export function diver(){
       shin.rotation.x=-.92-.19*Math.cos(t*1.5+s)*(1-d)+.77*d+.56*p;
       shin.rotation.z=s*.075;
     }
+    movement(state,dt,classic);
     chute.visible=p>.005;
     chute.scale.set(.13+.87*p,p,p);
     fill.intensity=.48+1.2*(1-T.MathUtils.smoothstep(state.alt,4000,45000));

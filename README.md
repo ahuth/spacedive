@@ -16,6 +16,7 @@ Open [index.html](index.html) in a WebGL 2 browser. The game works offline. You 
 | Deploy or repack | Space | Tap Parachute or Repack |
 | Look around under canopy | Drag the view | Swipe the view |
 | Center the view | C or double-click | Double-tap |
+| Change pilot | H or use the pause menu | Use the pause menu |
 | Mute music and wind | M | Tap the waveform |
 | Pause or resume | Esc or P | Pause or Resume |
 | Restart | R, or Enter after landing | Dive again or Restart flight from pause |
@@ -25,6 +26,7 @@ Open [index.html](index.html) in a WebGL 2 browser. The game works offline. You 
 - Click a visible feature in orbit to mark it. The diamond shows horizontal distance. Hold W to steer toward the marker. Manual turns override the assist. A long dive or a late turn can leave a distant goal out of reach.
 - To intercept the Moon, start with W without marking a destination. Turn or dive when the warning appears to dodge it.
 - The canopy starts filling below 34.5 km. For a soft landing, release Dive and deploy before terrain closes in. Dragging the view changes the compass and camera independently of the flight path.
+- Nova wears a full-face helmet with simulated hair. Switch to Classic to use the earlier pilot.
 
 ## World
 

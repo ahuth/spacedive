@@ -91,8 +91,11 @@ header{z-index:1;pointer-events:none}
 #pin i{display:block;width:16px;height:16px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid;border-radius:3px}
 #pin.off i{transform:translate(-50%,-50%) rotate(var(--angle)) rotate(45deg);border-bottom:none;border-left:none}
 #pin span{position:absolute;left:50%;transform:translateX(-60%);top:15px;font:700 11px Mono;white-space:nowrap;background:#03132599;border-radius:9px;padding:3px 8px}
+#pilot{margin-top:16px;font-size:14px;color:#d0eaff;padding:6px 12px;border:1px solid #ffffff55;border-radius:22px}
+#pilot:hover{background:#ffffff22}
 #game.looking #view{cursor:grab}
 #game.looking #view:active{cursor:grabbing}
 #game.looking .shade,#game.looking #meters,#game.looking #notice,#game.looking #phase,#game.looking #chute{pointer-events:none}
 @media(max-height:520px){#modal{overflow:auto;justify-content:flex-start!important}#modal button{flex-shrink:0}}
+#pilot[hidden]{display:none}
 #notice{max-width:92vw;white-space:normal;text-align:center;width:max-content}

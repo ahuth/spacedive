@@ -133,7 +133,7 @@ async function init(){
     drawRush(renderer,camera,state);
     camera.updateMatrixWorld();
     marker.draw(view.globe);
-    drawDiver(renderer,camera.aspect,state,{orbitYaw,orbitPitch});
+    drawDiver(renderer,camera.aspect,state,{orbitYaw,orbitPitch,classic:input.classic,dt});
     hud(view.globe);
   }
   draw();

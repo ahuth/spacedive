@@ -1,12 +1,18 @@
 const $=s=>document.querySelector(s);
 export function controls(state,sound,waypoint){
   const keys=new Set();
-  const input={x:0,y:0,dive:false,paused:false,lookYaw:0,lookPitch:0};
+  const input={x:0,y:0,dive:false,paused:false,lookYaw:0,lookPitch:0,classic:false};
   let drag,lastTap=-Infinity;
   function center(){
     input.lookYaw=input.lookPitch=0;
     drag=null;
   }
+  function pilot(){
+    input.classic=!input.classic;
+    $('#pilot').textContent=input.classic?'Pilot · Classic   ⇄':'Pilot · Nova   ⇄';
+  }
+  $('#pilot').textContent='Pilot · Nova   ⇄';
+  $('#pilot').onclick=pilot;
   const flightKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space'];
   let touchX=0,touchY=0,stickId,diveId;
   const pad=$('#stick div');
@@ -57,6 +63,7 @@ export function controls(state,sound,waypoint){
     $('nav').inert=!$('#modal').hidden;
     if($('#modal').hidden)return;
     clear();
+    $('#pilot').hidden=landed;
     $('#modal').classList.toggle('crash',state.lunar);
     $('#summary').textContent=state.lunar?'Flight ended':landed?'Descent complete':'Spacedive';
     $('#modal h2').textContent=state.lunar?'Moon impact':landed?(state.water?'Splashdown':state.speed>15?'Hard landing':'Touchdown'):'Paused';
@@ -148,6 +155,7 @@ export function controls(state,sound,waypoint){
     if(e.repeat)return;
     if(e.code==='KeyC')return center();
     if(e.code==='KeyX'){state.target=null;return}
+    if(e.code==='KeyH')return pilot();
     if(e.code==='KeyM')return mute();
     if(e.code==='KeyR')return reset();
     if(state.mode==='landed'){
