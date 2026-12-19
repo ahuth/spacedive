@@ -59,15 +59,19 @@ export class Flight {
     this.speed=approach(this.speed,fall*(1+this.dive*3.35),4,dt);
 
     // Below the Moon the suit can flatten into a long traverse.
-    // Diving removes horizontal momentum, even with W held.
+    // A tuck trades glide range for vertical speed. Tilt steers the dive.
     const orbit=smooth(35000,90000,this.alt);
     const cruise=.43+.83*orbit;
     const reach=1.58+3.25*orbit*(1-smooth(225000,310000,this.alt))+.12*orbit;
     const glide=cruise+this.lean*(this.lean>0?reach-cruise:cruise+.75);
     const canopy=10+this.lean*16;
-    const forward=(glide*fall+this.open*canopy)*(1-this.dive)**2;
-    this.vx=Math.sin(this.heading-turn*.5)*forward;
-    this.vz=-Math.cos(this.heading-turn*.5)*forward;
+    const tuck=this.dive;
+    const forward=(glide*fall+this.open*canopy)*(1-tuck)+this.speed*tuck*this.lean*.72;
+    const side=this.bank*(1-this.open)*this.speed*(.16+.16*tuck);
+    const yaw=this.heading-turn*.5,c=Math.cos(yaw),s=Math.sin(yaw);
+    const response=6+3*tuck;
+    this.vx=approach(this.vx,s*forward+c*side,response,dt);
+    this.vz=approach(this.vz,-c*forward+s*side,response,dt);
     const hit=contactFraction(relativeMoon(this),moon.vx-this.vx,this.speed,-this.vz);
     const span=Math.min(dt,hit);
     this.elapsed+=span;

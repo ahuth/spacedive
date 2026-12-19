@@ -53,12 +53,12 @@ test('parachute lands gently on a slope and reset clears flight state',()=>{
 const glide={...neutral,y:1};
 const dive={...neutral,dive:true};
 
-test('a dive settles into a vertical drop and lasts about half a minute',()=>{
+test('an unsteered dive settles into a vertical drop and lasts about half a minute',()=>{
   const s=start();
-  fly(s,{...glide,dive:true},2);
+  fly(s,dive,2);
   assert.ok(s.speed>30000);
   const z=s.z;
-  fly(s,{...glide,dive:true},60);
+  fly(s,dive,60);
   assert.ok(Math.abs(s.z-z)<1);
   assert.equal(s.mode,'landed');
   assert.ok(!s.lunar&&s.elapsed>25&&s.elapsed<35);
@@ -130,4 +130,16 @@ test('touch and keyboard turn rates are independent of the frame rate',()=>{
     fly(s,neutral,1);
     assert.equal(s.bearing,270);
   }
+});
+
+test('a tucked pilot can drive forward, bank, and brake without losing the dive',()=>{
+  const s=start();
+  fly(s,{...dive,y:1},2);
+  assert.ok(s.south< -30000&&s.speed>30000);
+  fly(s,{x:1,y:1,dive:true},.8);
+  assert.ok(s.east>5000);
+  fly(s,{...dive,y:-1},1);
+  assert.ok(s.vx<0&&s.dive>.99);
+  fly(s,dive,2);
+  assert.ok(Math.hypot(s.vx,s.vz)<10);
 });

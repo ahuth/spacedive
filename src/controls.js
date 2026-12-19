@@ -57,8 +57,8 @@ export function controls(state,sound){
     $('#detail').textContent=state.lunar?
       'You hit the Moon after '+state.elapsed.toFixed(1)+'s.\nTurn or dive to pass beneath it.':landed?
       Math.floor(sec/60)+'m '+String(sec%60).padStart(2,'0')+'s in flight   ·   '+Math.round(state.speed)+' m/s at landing\n'+state.rangeKm.toFixed(1)+' km from your starting point\n'+$('#coords').textContent:
-      'A / D turn. W extends your glide. S flies backward.\nHold Shift to dive straight down.\nSpace opens or repacks the parachute. M toggles audio.';
-    if(!landed&&matchMedia('(pointer:coarse)').matches)$('#detail').textContent='Move left or right to turn. Push up to glide.\nHold Dive to drop straight down.\nTap Parachute to deploy or repack.';
+      'A / D turn. W extends your glide. S flies backward.\nHold Shift to dive. Steer with WASD.\nSpace opens or repacks the parachute. M toggles audio.';
+    if(!landed&&matchMedia('(pointer:coarse)').matches)$('#detail').textContent='Move left or right to turn. Push up to glide.\nHold Dive and steer with the stick.\nTap Parachute to deploy or repack.';
     $('#primary').textContent=landed?'Dive again':'Resume';
     $('#restart').style.display=landed?'none':'flex';
   }

@@ -166,11 +166,11 @@ export function diver(){
     camera.updateProjectionMatrix();
     pivot.position.set(.26*b+.043*wobble,-.14+.04*wave-.21*f*(1-p)-1.46*p,0);
     pivot.rotation.z=-(.31-.14*p)*b+.038*wobble;
-    body.rotation.set(-.68-.68*d+.59*p+.07*wave-.21*f,.25*b+.065*wobble,.045*Math.sin(t*.64));
+    body.rotation.set(-.68-.59*d+.59*p+.07*wave-.18*f*(1-d)+.29*f*d,.33*b+.065*wobble,.045*Math.sin(t*.64));
     helmet.rotation.x=.20+.08*wobble;
     helmet.rotation.y=.28*b+.13*Math.sin(t*.9);
     for(const {s,arm,fore,leg,shin} of limbs){
-      arm.rotation.z=s*(1.32+.07*wave+.11*s*b-1.03*d+.81*p);
+      arm.rotation.z=s*(1.32+.07*wave+.11*s*b-1.03*d+.32*d*Math.abs(b)+.81*p);
       arm.rotation.x=-.14+.2*s*b+.08*Math.cos(t*1.3+s);
       fore.rotation.z=s*(.85+.08*Math.sin(t*1.2+s)-.68*d+.42*p);
       fore.rotation.x=-.19+.28*d;

@@ -87,11 +87,12 @@ async function init(){
     const a=state.alt;
     const glidePitch=.23+.4*smooth(3,3600,state.agl)+.13*smooth(0,100000,a)
         -.22*state.lean*smooth(4,900,state.agl);
+    const divePitch=1.50-.56*Math.max(0,state.lean);
     const view={
       globe:orient(state),
-      pitch:T.MathUtils.lerp(glidePitch,1.535,state.dive),
+      pitch:T.MathUtils.lerp(glidePitch,divePitch,state.dive),
       yaw:state.heading+Math.max(0,.52-camera.aspect*.39)*(1-smooth(10,13,state.elapsed)),
-      roll:-.065*smooth(20000,200000,a)+.007*Math.sin(state.time*.83)+.28*state.bank,
+      roll:-.065*smooth(20000,200000,a)+.007*Math.sin(state.time*.83)+.23*state.bank,
       zoom:1.11+.33*state.dive
     };
     renderer.clear();

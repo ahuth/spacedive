@@ -1,24 +1,24 @@
 # Spacedive
 
-Open [index.html](index.html) in a WebGL 2 browser. Everything is embedded, so it works offline. Each new flight, including a restart with R, begins above a random point on the globe. The coordinates below the flight phase track your current position. The astronaut drifts in orbit until you click, tap, or use a flight control. The first interaction starts the music.
+Open [index.html](index.html) in a WebGL 2 browser. The game works offline. You start above a random point on Earth. Click, tap or use a flight control to start the descent and music.
 
-| Action | Keyboard | Touch |
+## Flying
+
+| Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
-| Turn | A / D or left / right arrows | Drag left / right |
+| Turn | A / D or left / right arrows | Drag the stick left or right |
 | Extend your glide | W or up arrow | Push up |
-| Brake and fly backward | S or down arrow | Pull down |
-| Dive straight down | Hold Shift | Hold Dive |
+| Brake or fly backward | S or down arrow | Pull down |
+| Dive | Hold Shift and steer with WASD | Hold Dive and use the stick |
 | Deploy or repack | Space | Tap Parachute or Repack |
 | Mute music and wind | M | Tap the waveform |
 | Pause or resume | Esc or P | Pause or Resume |
 | Restart | R, or Enter after landing | Dive again or Restart flight from pause |
 
-## Flight tips
-
-- Hold a turn for two seconds to reverse course or four seconds for a full circle. Release to hold the new heading. Combine a turn with forward glide to cover more ground.
-- Hold W from the start to intercept the Moon in about ten seconds. Watch the countdown and bank away or dive to dodge. Coasting past it gives you a close flyby.
-- Hold Shift for a nearly vertical, roughly 30-second descent. Release it to resume gliding in your chosen direction.
-- Deploying in orbit has no effect on speed. The canopy starts filling below 34.5 km. Release Dive and deploy when the landing prompt appears for a softer landing.
+- A full turn takes four seconds. Release to keep the new heading.
+- Shift alone settles into a vertical dive lasting roughly 30 seconds. Lean forward to travel while diving. Release Shift to spread out and glide farther.
+- To intercept the Moon, start with W. Turn or dive when the warning appears to dodge it.
+- The canopy starts filling below 34.5 km. For a soft landing, release Dive and deploy before terrain closes in.
 
 ## World
 
