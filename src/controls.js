@@ -26,8 +26,8 @@ export function controls(state,sound,waypoint,launch){
     input.y=dir[0]-dir[2]+touchY;
     input.dive=keys.has('ShiftLeft')||keys.has('ShiftRight')||diveId!==undefined;
     $('#dive').classList.toggle('active',input.dive);
-    $('#deploy').classList.toggle('active',state.deployed);
-    $('#deploy span').textContent=state.deployed?'Repack':'Parachute';
+    $('#deploy').disabled=state.deployed;
+    $('#deploy span').textContent=state.deployed?'Released':'Parachute';
   }
   function clear(){
     drag=null;
@@ -43,10 +43,9 @@ export function controls(state,sound,waypoint,launch){
     state.start();
   }
   function parachute(){
-    if(input.paused||state.mode==='landed')return;
+    if(input.paused||state.deployed||state.mode==='landed')return;
     begin();
-    state.deployed=!state.deployed;
-    if(!state.deployed)drag=null;
+    state.deploy();
     read();
   }
   function mute(){
@@ -71,8 +70,8 @@ export function controls(state,sound,waypoint,launch){
     $('#detail').textContent=state.lunar?
       'You hit the Moon after '+state.elapsed.toFixed(1)+'s.\nTurn or dive to pass beneath it.':landed?
       Math.floor(sec/60)+'m '+String(sec%60).padStart(2,'0')+'s in flight   ·   '+Math.round(state.speed)+' m/s at landing\n'+state.rangeKm.toFixed(1)+' km from your starting point\n'+$('#coords').textContent:
-      'A / D turn. W flies forward. S flies backward.\nHold Shift to dive. Steer with WASD.\nClick Earth to mark a spot. X clears it.\nDrag under canopy to look around. C centers the camera.\nSpace opens or repacks the parachute. M toggles audio.';
-    if(!landed&&matchMedia('(pointer:coarse)').matches)$('#detail').textContent='Move left or right to turn. Push up to fly forward.\nTap Earth to mark a spot. Tap the sky to clear it.\nDrag to look around under canopy.\nTap Parachute to deploy or repack.';
+      'A / D turn. W flies forward. S flies backward.\nHold Shift to dive. Steer with WASD.\nClick Earth to mark a spot. X clears it.\nDrag under canopy to look around. C centers the camera.\nSpace releases the parachute once per flight. M toggles audio.';
+    if(!landed&&matchMedia('(pointer:coarse)').matches)$('#detail').textContent='Move left or right to turn. Push up to fly forward.\nTap Earth to mark a spot. Tap the sky to clear it.\nDrag to look around under canopy.\nTap Parachute to release it once per flight.';
     $('#primary').textContent=landed?'Dive again':'Resume';
     $('#restart').style.display=landed?'none':'flex';
   }

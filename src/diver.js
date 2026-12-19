@@ -1,3 +1,4 @@
+import {parachute} from './parachute.js';
 import {hair} from './hair.js';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -89,26 +90,6 @@ function fittedSuit(body){
   box(suit,seam,0,.31,-.189,.144,.074,.011,.016);
   box(suit,led,0,.31,-.196,.092,.016,.009);
   return suit;
-}
-function makeChute(parent){
-  const canopy=group(parent);
-  // Inflated ram-air cells follow an arch. The leading edge is open.
-  for(let i=-6;i<=6;i++){
-    const cell=group(canopy);
-    const angle=i*.145;
-    cell.position.set(Math.sin(angle)*2.9,1.31+Math.cos(angle)*2.9,0);
-    cell.rotation.z=-angle;
-    const color=Math.abs(i)===4||Math.abs(i)===3?white:Math.abs(i)===6?dark:ember;
-    box(cell,color,0,0,0,.438,.33,1.68,.14);
-    box(cell,rubber,0,0,.832,.34,.18,.035,.04);
-    box(cell,color,0,-.023,.335,.433,.32,.09,.04);
-    if(i%2===0) for(const z of [-.56,.58]){
-      const x=Math.sign(i||z)*.255;
-      cable(canopy,seam,[[x,.84,0],[x*1.4,.99,z*.13],[cell.position.x,cell.position.y-.14,z]],.005);
-    }
-  }
-  for(const s of [-1,1]) cable(canopy,dark,[[s*.19,.32,.15],[s*.25,.69,.07],[s*.26,.86,0]],.021);
-  return canopy;
 }
 export function diver(){
   const scene=new T.Scene();
@@ -224,20 +205,21 @@ export function diver(){
     box(boot,ember,0,0,.139,.116,.043,.02);
     limbs.push({s,arm,fore,leg,shin});
   }
-  const chute=makeChute(pivot);
+  const drawChute=parachute(pivot,body);
   return (renderer,aspect,state,{orbitYaw,orbitPitch,classic,dt})=>{
     const {time:t,dive:d,open:p,bank:b,lean:f}=state;
     const wave=Math.sin(t*1.63),wobble=Math.sin(t*.83);
+    const framing=state.extension*(.78+.37*state.airflow)-.15*p;
     camera.aspect=aspect;
     camera.rotation.set(-orbitPitch,-orbitYaw,0,'YXZ');
-    camera.position.set(0,0,(6.1+.85*d+5.95*p)*Math.max(1,.82/aspect)).applyQuaternion(camera.quaternion);
+    camera.position.set(0,0,(6.1+.85*d+6.77*framing)*Math.max(1,.82/aspect)).applyQuaternion(camera.quaternion);
     nova.visible=suit.visible=!classic;
     classicSuit.visible=classic;
     harness.scale.set(classic?1:.76,classic?1:.79,classic?1:.88);
     harness.position.y=classic?0:.081;
     body.scale.set(classic?1:.92,1,classic?1:.94);
     camera.updateProjectionMatrix();
-    pivot.position.set(.26*b+.043*wobble,-.14+.04*wave-.21*f*(1-p)-1.46*p,0);
+    pivot.position.set(.26*b+.043*wobble,-.14+.04*wave-.21*f*(1-p)-1.43*framing,0);
     pivot.rotation.z=-(.31-.14*p)*b+.038*wobble;
     body.rotation.set(-.68-.59*d+.59*p+.07*wave-.18*f*(1-d)+.29*f*d,.33*b+.065*wobble,.045*Math.sin(t*.64));
     helmet.rotation.x=.20+.08*wobble;
@@ -257,8 +239,7 @@ export function diver(){
       shin.rotation.z=s*.075;
     }
     movement(state,dt,classic);
-    chute.visible=p>.005;
-    chute.scale.set(.13+.87*p,p,p);
+    drawChute(state);
     fill.intensity=.48+1.2*(1-T.MathUtils.smoothstep(state.alt,4000,45000));
     renderer.clearDepth();
     renderer.render(scene,camera);

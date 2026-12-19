@@ -23,24 +23,59 @@ test('orbit waits for input, even after a long idle',()=>{
 
 test('deploying in space adds no drag, then inflates in air',()=>{
   const chute=start(),free=start();
-  chute.deployed=true;
+  chute.deploy();
   fly(chute,neutral,50);
   fly(free,neutral,50);
   assert.equal(chute.speed,free.speed);
   assert.equal(chute.open,0);
+  assert.ok(chute.extension>0&&chute.extension<1);
   fly(chute,neutral,50);
   assert.ok(chute.open>.99);
-  chute.deployed=false;
-  const slow=chute.speed;
+  chute.deploy();
   fly(chute,neutral,3);
-  assert.ok(chute.speed>slow);
-  assert.ok(chute.open<.01);
+  assert.equal(chute.open,1);
+  assert.equal(chute.extension,1);
+});
+
+test('low-altitude release pulls the lines out before inflation and cannot be restarted',()=>{
+  for(const fps of [10,60,144]){
+    const s=start();
+    s.alt=s.agl=600;
+    s.speed=84;
+    s.deploy();
+    for(let i=1;i<=Math.ceil(1.3*fps);i++){
+      s.tick(1/fps,neutral,flat);
+      s.deploy();
+      if(i/fps<=.3){
+        assert.ok(s.extension>0&&s.extension<1);
+        assert.equal(s.open,0);
+      }
+      if(i===Math.ceil(fps*.75)){
+        assert.equal(s.extension,1);
+        assert.ok(s.open>.3&&s.open<.7);
+      }
+    }
+    assert.equal(s.open,1);
+    assert.equal(s.releasedAt,0);
+    assert.ok(s.speed<42);
+  }
+});
+
+test('a last-second release cannot stop an impact before the lines stretch',()=>{
+  const s=start();
+  s.alt=s.agl=12;
+  s.speed=60;
+  s.deploy();
+  fly(s,neutral,1);
+  assert.equal(s.mode,'landed');
+  assert.equal(s.open,0);
+  assert.ok(s.speed>55);
 });
 
 test('parachute lands gently on a slope and reset clears flight state',()=>{
   const s=start();
   const ground=(x,z)=>1000+800*Math.sin(z/10000);
-  s.deployed=true;
+  s.deploy();
   fly(s,neutral,300,ground);
   assert.equal(s.mode,'landed');
   assert.equal(s.agl,0);

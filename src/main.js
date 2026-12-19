@@ -73,7 +73,8 @@ async function init(){
     const heading=Math.atan2(Math.sin(direction),Math.cos(direction));
     $('#tape').style.transform='translateX('+(-864-heading*576/Math.PI)+'px)';
     $('#phase span').textContent=state.lunar?'Moon':a>100000?'Orbit':a>30000?'Reentry':a>11000?'Stratosphere':a>2500?'Troposphere':'Final approach';
-    $('#status').textContent=state.deployed?(state.open>.91?'Open':state.open>.02?'Opening':'No drag'):'Packed';
+    $('#status').textContent=!state.deployed?'Packed':state.open>.99?'Open':
+      state.open>0?'Inflating':state.extension<.46?'Releasing':state.airflow>0?'Unfurling':'Drifting';
   }
   let orbitYaw=0,orbitPitch=0,openedAt=0,lastOrigin;
   function draw(dt=0){
@@ -99,7 +100,7 @@ async function init(){
       :state.mode==='orbit'&&state.time>3
       ? 'Click Earth to mark a spot or use a flight control'
       : looking&&state.elapsed-openedAt<5?'Drag to look around · Double-tap to center'
-      : state.deployed&&state.alt>33000?'Parachute released · Waiting for air'
+      : state.deployed&&!state.airflow&&state.elapsed-state.releasedAt<4?'Parachute released · Waiting for air'
       : state.mode==='flight'&&state.agl<620&&!state.deployed?'Deploy parachute for a soft landing':'';
     const a=state.alt;
     const glidePitch=.23+.4*smooth(3,3600,state.agl)+.13*smooth(0,100000,a)

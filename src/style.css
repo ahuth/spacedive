@@ -99,3 +99,5 @@ header{z-index:1;pointer-events:none}
 @media(max-height:520px){#modal{overflow:auto;justify-content:flex-start!important}#modal button{flex-shrink:0}}
 #pilot[hidden]{display:none}
 #notice{max-width:92vw;white-space:normal;text-align:center;width:max-content}
+#deploy:disabled{cursor:default;opacity:.62;background:none}
+#deploy:disabled kbd{display:none}

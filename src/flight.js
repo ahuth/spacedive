@@ -28,7 +28,7 @@ export class Flight {
   reset(origin=randomOrigin()){
     Object.assign(this,{alt:408000,agl:408000,speed:7660,time:0,elapsed:0,
       target:null,origin,x:origin.x,z:origin.z,vx:0,vz:0,bank:0,lean:0,heading:0,dive:0,open:0,
-      deployed:false,water:false,lunar:false,mode:'orbit'});
+      releasedAt:null,extension:0,inflation:0,water:false,lunar:false,mode:'orbit'});
   }
   get bearing(){
     return (Math.round(this.heading*180/Math.PI)%360+360)%360;
@@ -37,6 +37,20 @@ export class Flight {
   get south(){return this.z-this.origin.z}
   get rangeKm(){return Math.hypot(this.east,this.south)/1000}
   start(){if(this.mode==='orbit') this.mode='flight'}
+  get deployed(){return this.releasedAt!==null}
+  get airflow(){return 1-smooth(12500,34500,this.alt)}
+  deploy(){
+    if(this.mode==='flight'&&!this.deployed)this.releasedAt=this.elapsed;
+  }
+  advanceChute(dt){
+    // The spring ejects loose fabric even in vacuum. Airflow draws out
+    // the remaining lines before the cells can begin to pressurize.
+    const air=this.airflow;
+    this.extension=Math.min(.46+.54*smooth(0,.6,air),this.extension+dt*(.58+1.8*air));
+    const tension=smooth(.72,1,this.extension);
+    this.inflation=Math.min(air,this.inflation+dt*tension/.8);
+    this.open=smooth(0,1,this.inflation);
+  }
   tick(dt,input,ground){
     if(this.mode==='landed')return;
     if(this.mode==='orbit'){this.time+=dt;return}
@@ -51,8 +65,7 @@ export class Flight {
     this.lean=approach(this.lean,clamp(input.y,-1,1),5,dt);
     const turn=turnRate*(steer*dt+(oldBank-this.bank)/9);
     this.heading+=turn;
-    const air=1-smooth(12500,34500,this.alt);
-    this.open=approach(this.open,this.deployed?air:0,2.35,dt);
+    if(this.deployed)this.advanceChute(dt);
     this.dive=approach(this.dive,input.dive?1-this.open:0,5,dt);
     const effective=Math.min(this.alt,this.agl*(1+smooth(0,900,this.agl)*4));
     const fall=velocity(effective,this.open);
