@@ -10,6 +10,9 @@ Open [index.html](index.html) in a WebGL 2 browser. The game works offline. You 
 | Extend your glide | W or up arrow | Push up |
 | Brake or fly backward | S or down arrow | Pull down |
 | Dive | Hold Shift and steer with WASD | Hold Dive and use the stick |
+| Mark a destination above 30 km | Click Earth | Tap Earth |
+| Follow a marker | Hold W | Push up |
+| Clear the marker | X, or click the sky in orbit | Tap the sky in orbit |
 | Deploy or repack | Space | Tap Parachute or Repack |
 | Mute music and wind | M | Tap the waveform |
 | Pause or resume | Esc or P | Pause or Resume |
@@ -17,7 +20,8 @@ Open [index.html](index.html) in a WebGL 2 browser. The game works offline. You 
 
 - A full turn takes four seconds. Release to keep the new heading.
 - Shift alone settles into a vertical dive lasting roughly 30 seconds. Lean forward to travel while diving. Release Shift to spread out and glide farther.
-- To intercept the Moon, start with W. Turn or dive when the warning appears to dodge it.
+- Click a visible feature in orbit to mark it. The diamond shows horizontal distance. Hold W to steer toward the marker. Manual turns override the assist. A long dive or a late turn can leave a distant goal out of reach.
+- To intercept the Moon, start with W without marking a destination. Turn or dive when the warning appears to dodge it.
 - The canopy starts filling below 34.5 km. For a soft landing, release Dive and deploy before terrain closes in.
 
 ## World

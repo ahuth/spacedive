@@ -3,7 +3,7 @@ import css from './style.css';
 import font from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2';
 import logo from '@fontsource/orbitron/files/orbitron-latin-900-normal.woff2';
 import mono from '@fontsource/space-mono/files/space-mono-latin-700-normal.woff2';
-import {globeFrame,coordinates} from './globe.js';
+import {globeFrame,coordinates,radius} from './globe.js';
 import {moonApproach} from './moon.js';
 import {Flight,smooth} from './flight.js';
 import {relief} from './relief.js';
@@ -14,6 +14,7 @@ import {diver} from './diver.js';
 import {landscape} from './terrain.js';
 import {atmosphere} from './air.js';
 import {controls} from './controls.js';
+import {waypoint} from './waypoint.js';
 import {rush} from './rush.js';
 import {Sound} from './audio.js';
 
@@ -44,7 +45,8 @@ async function init(){
   const orient=globeFrame();
   const sound=new Sound();
   const {ground,height,draw:drawTerrain,place}=landscape(atlas,earth);
-  const input=controls(state,sound);
+  const marker=waypoint(state,camera,ground);
+  const input=controls(state,sound,marker);
   const drawAir=atmosphere();
   const drawRush=rush();
   // Extra labels on both ends let the tape wrap without a visible seam.
@@ -69,10 +71,11 @@ async function init(){
     $('#phase span').textContent=state.lunar?'Moon':a>100000?'Orbit':a>30000?'Reentry':a>11000?'Stratosphere':a>2500?'Troposphere':'Final approach';
     $('#status').textContent=state.deployed?(state.open>.91?'Open':state.open>.02?'Opening':'No drag'):'Packed';
   }
-  let lastOrigin;
-  function draw(){
+  let tracking=0,lastOrigin;
+  function draw(dt=0){
     if(lastOrigin!==state.origin){
       lastOrigin=state.origin;
+      tracking=0;
       place(state.origin);
     }
     const {range,impact}=moonApproach(state);
@@ -81,16 +84,24 @@ async function init(){
     $('#notice').textContent=danger?'Moon impact in '+Math.ceil(impact)+'s · Turn or dive'
       :state.mode==='flight'&&range<80000?'Moon · '+(range/1000).toFixed(1)+' km'
       :state.mode==='orbit'&&state.time>3
-      ? 'Click or tap to start your descent'
+      ? 'Click Earth to mark a spot or use a flight control'
+      : state.target&&state.elapsed<4?'Hold W or push up to follow your marker'
       : state.deployed&&state.alt>33000?'Parachute released · Waiting for air'
       : state.mode==='flight'&&state.agl<620&&!state.deployed?'Deploy parachute for a soft landing':'';
     const a=state.alt;
     const glidePitch=.23+.4*smooth(3,3600,state.agl)+.13*smooth(0,100000,a)
         -.22*state.lean*smooth(4,900,state.agl);
     const divePitch=1.50-.56*Math.max(0,state.lean);
+    const directPitch=T.MathUtils.lerp(glidePitch,divePitch,state.dive);
+    const trackingGoal=state.guiding(input);
+    tracking=T.MathUtils.damp(tracking,trackingGoal?1:0,4,dt);
+    const distanceToGoal=state.target?Math.hypot(state.target.x-state.x,state.target.z-state.z):0;
+    const sightline=Math.atan2(state.agl+distanceToGoal**2/(2*radius),distanceToGoal);
+    const aimed=T.MathUtils.lerp(directPitch,Math.max(.36,sightline-.29),tracking);
+    const pitch=T.MathUtils.lerp(aimed,.28,state.open);
     const view={
       globe:orient(state),
-      pitch:T.MathUtils.lerp(glidePitch,divePitch,state.dive),
+      pitch,
       yaw:state.heading+Math.max(0,.52-camera.aspect*.39)*(1-smooth(10,13,state.elapsed)),
       roll:-.065*smooth(20000,200000,a)+.007*Math.sin(state.time*.83)+.23*state.bank,
       zoom:1.11+.33*state.dive
@@ -108,20 +119,22 @@ async function init(){
     drawTerrain(renderer,camera,state);
     drawAir(renderer,camera,state);
     drawRush(renderer,camera,state);
+    camera.updateMatrixWorld();
+    marker.draw(view.globe);
     drawDiver(renderer,camera.aspect,state);
     hud(view.globe);
   }
   draw();
   $('#game').style.visibility='visible';
   $('#loading').remove();
-  window.addEventListener('resize',draw);
+  window.addEventListener('resize',()=>draw());
   let last=performance.now();
   function animate(now){
     const dt=Math.max(0,Math.min(.1,(now-last)*.001));
     last=now;
     if(!input.paused&&state.mode!=='landed'){
       state.tick(dt,input,ground);
-      draw();
+      draw(dt);
       if(state.mode==='landed'){
         state.water=!state.lunar&&height(state.x,state.z)<0;
         input.finish();

@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-export function controls(state,sound){
+export function controls(state,sound,waypoint){
   const keys=new Set();
   const input={x:0,y:0,dive:false,paused:false};
   const flightKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space'];
@@ -57,8 +57,8 @@ export function controls(state,sound){
     $('#detail').textContent=state.lunar?
       'You hit the Moon after '+state.elapsed.toFixed(1)+'s.\nTurn or dive to pass beneath it.':landed?
       Math.floor(sec/60)+'m '+String(sec%60).padStart(2,'0')+'s in flight   ·   '+Math.round(state.speed)+' m/s at landing\n'+state.rangeKm.toFixed(1)+' km from your starting point\n'+$('#coords').textContent:
-      'A / D turn. W extends your glide. S flies backward.\nHold Shift to dive. Steer with WASD.\nSpace opens or repacks the parachute. M toggles audio.';
-    if(!landed&&matchMedia('(pointer:coarse)').matches)$('#detail').textContent='Move left or right to turn. Push up to glide.\nHold Dive and steer with the stick.\nTap Parachute to deploy or repack.';
+      'A / D turn. W extends your glide. S flies backward.\nHold Shift to dive. Steer with WASD. Click Earth to mark a spot.\nHold W to follow the marker. X clears it.\nSpace opens or repacks the parachute. M toggles audio.';
+    if(!landed&&matchMedia('(pointer:coarse)').matches)$('#detail').textContent='Move left or right to turn. Push up to glide.\nTap Earth to mark a spot. Push up to track it.\nTap Parachute to deploy or repack.';
     $('#primary').textContent=landed?'Dive again':'Resume';
     $('#restart').style.display=landed?'none':'flex';
   }
@@ -78,7 +78,7 @@ export function controls(state,sound){
   $('#pause').onclick=pause;
   $('#primary').onclick=()=>state.mode==='landed'?reset():pause();
   $('#restart').onclick=reset;
-  $('#view').onpointerdown=begin;
+  $('#view').onpointerdown=e=>{begin();waypoint.mark(e)};
   $('#deploy').onclick=parachute;
   $('#dive').onpointerdown=e=>{
     begin();
@@ -114,6 +114,7 @@ export function controls(state,sound){
     if(e.ctrlKey||e.altKey||e.metaKey)return;
     if(flightKeys.includes(e.code))e.preventDefault();
     if(e.repeat)return;
+    if(e.code==='KeyX'){state.target=null;return}
     if(e.code==='KeyM')return mute();
     if(e.code==='KeyR')return reset();
     if(state.mode==='landed'){

@@ -87,3 +87,9 @@ header{z-index:1;pointer-events:none}
 @keyframes impact{from{background:#ffe9d8;transform:translateY(-4px)}to{background:#011224a6;transform:none}}
 #bearing{position:absolute;left:50%;top:calc(var(--top) + 58px);transform:translateX(-50%);font:700 12px Mono;letter-spacing:.08em;text-shadow:0 1px 5px #000}
 @media(max-width:620px){#bearing{top:calc(var(--top) + 52px)}}
+#pin{position:absolute;pointer-events:none;color:#80fff2;filter:drop-shadow(0 1px 3px #00142e)}
+#pin i{display:block;width:16px;height:16px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid;border-radius:3px}
+#pin.off i{transform:translate(-50%,-50%) rotate(var(--angle)) rotate(45deg);border-bottom:none;border-left:none}
+#pin span{position:absolute;left:50%;transform:translateX(-60%);top:15px;font:700 11px Mono;white-space:nowrap;background:#03132599;border-radius:9px;padding:3px 8px}
+@media(max-height:520px){#modal{overflow:auto;justify-content:flex-start!important}#modal button{flex-shrink:0}}
+#notice{max-width:92vw;white-space:normal;text-align:center;width:max-content}

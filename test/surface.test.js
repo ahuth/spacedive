@@ -2,9 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
+import {Vector3} from 'three';
 import {surface} from '../src/surface.js';
 import {relief} from '../src/relief.js';
-import {radius} from '../src/globe.js';
+import {Flight} from '../src/flight.js';
+import {globeFrame,radius,coordinates} from '../src/globe.js';
+import {pick} from '../src/waypoint.js';
 
 const atlas=relief(gunzipSync(readFileSync(new URL('../assets/relief.gz',import.meta.url))));
 const rad=Math.PI/180;
@@ -33,12 +36,35 @@ test('terrain stays fixed when patches move, wrap, and reload',()=>{
   }
 });
 
+test('a point selected from orbit guides a full flight to land on Oahu',()=>{
+  const s=new Flight(location(6,-164));
+  const {ground,relocate}=surface(atlas);
+  relocate(s.origin);
+  const orient=globeFrame(),frame=orient(s);
+  const destination=globeFrame()(new Flight(location(21.4,-157.9)));
+  const ray=new Vector3().fromArray(destination.elements,3).applyMatrix3(frame.clone().transpose()).multiplyScalar(radius);
+  ray.y-=radius+s.alt;
+  s.target=pick(s.origin,frame,s.alt,ray.normalize());
+  assert.equal(pick(s.origin,frame,s.alt,new Vector3(0,1,0)),null);
+  s.start();
+  for(let i=0;i<3000&&s.mode==='flight';i++){
+    if(s.agl<700)s.deployed=true;
+    s.tick(.1,{x:0,y:1,dive:false},ground);
+  }
+  assert.equal(s.mode,'landed');
+  assert.ok(!s.lunar&&s.alt>0&&s.speed<7);
+  assert.equal(coordinates(orient(s)),coordinates(destination));
+  assert.ok(Math.hypot(s.target.x-s.x,s.target.z-s.z)<2);
+});
+
 test('ground contact follows the two fixed triangles in each cell',()=>{
   const land=surface(atlas);
-  land.relocate(location(0,0));
+  const origin=location(46.55,7.86);
+  land.relocate(origin);
   const {height,ground,step}=land;
-  const corner=(i,j)=>Math.max(0,height(i*step,j*step));
+  const x=Math.floor(origin.x/step)*step,z=Math.floor(origin.z/step)*step;
+  const corner=(i,j)=>Math.max(0,height(x+i*step,z+j*step));
   const edge=(corner(1,0)+corner(0,1))/4;
-  assert.equal(ground(step/4,step/4),corner(0,0)/2+edge);
-  assert.equal(ground(3*step/4,3*step/4),corner(1,1)/2+edge);
+  assert.equal(ground(x+step/4,z+step/4),corner(0,0)/2+edge);
+  assert.equal(ground(x+3*step/4,z+3*step/4),corner(1,1)/2+edge);
 });
