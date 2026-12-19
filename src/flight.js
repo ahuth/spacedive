@@ -36,7 +36,6 @@ export class Flight {
   get east(){return this.x-this.origin.x}
   get south(){return this.z-this.origin.z}
   get rangeKm(){return Math.hypot(this.east,this.south)/1000}
-  guiding(input){return this.target!==null&&input.y>.55&&Math.abs(input.x)<.08}
   start(){if(this.mode==='orbit') this.mode='flight'}
   tick(dt,input,ground){
     if(this.mode==='landed')return;
@@ -47,14 +46,7 @@ export class Flight {
   }
   step(dt,input,ground){
     // Integrate the bank so levelling out holds the selected course.
-    // A marked destination only assists while pushing forward. A manual
-    // turn immediately takes priority, including in a head-down dive.
-    const guide=this.guiding(input);
-    const dx=guide?this.target.x-this.x:0,dz=guide?this.target.z-this.z:0;
-    const remaining=Math.hypot(dx,dz);
-    const error=Math.atan2(dx,-dz)-this.heading;
-    const correction=remaining>1?Math.atan2(Math.sin(error),Math.cos(error))*2.1:0;
-    const oldBank=this.bank,steer=clamp(guide?correction:input.x,-1,1);
+    const oldBank=this.bank,steer=clamp(input.x,-1,1);
     this.bank=approach(this.bank,steer,9,dt);
     this.lean=approach(this.lean,clamp(input.y,-1,1),5,dt);
     const turn=turnRate*(steer*dt+(oldBank-this.bank)/9);
@@ -74,17 +66,10 @@ export class Flight {
     const glide=cruise+this.lean*(this.lean>0?reach-cruise:cruise+.75);
     const canopy=10+this.lean*16;
     const tuck=this.dive;
-    let forward=(glide*fall+this.open*canopy)*(1-tuck)+this.speed*tuck*this.lean*.72;
-    let side=this.bank*(1-this.open)*this.speed*(.16+.16*tuck);
-    if(guide){
-      // Spend range over the descent, leaving room below for course
-      // corrections. Ease into a vertical finish over the selected spot.
-      const closing=remaining*this.speed/Math.max(1,this.agl)*(1.18+.52*smooth(5000,90000,this.alt));
-      forward=Math.min(forward,closing,remaining*2.6)*Math.max(0,Math.cos(error));
-      side=0;
-    }
+    const forward=(glide*fall+this.open*canopy)*(1-tuck)+this.speed*tuck*this.lean*.72;
+    const side=this.bank*(1-this.open)*this.speed*(.16+.16*tuck);
     const yaw=this.heading-turn*.5,c=Math.cos(yaw),s=Math.sin(yaw);
-    const response=guide?10:6+3*tuck;
+    const response=6+3*tuck;
     this.vx=approach(this.vx,s*forward+c*side,response,dt);
     this.vz=approach(this.vz,-c*forward+s*side,response,dt);
     const hit=contactFraction(relativeMoon(this),moon.vx-this.vx,this.speed,-this.vz);

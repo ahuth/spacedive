@@ -3,7 +3,7 @@ import css from './style.css';
 import font from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2';
 import logo from '@fontsource/orbitron/files/orbitron-latin-900-normal.woff2';
 import mono from '@fontsource/space-mono/files/space-mono-latin-700-normal.woff2';
-import {globeFrame,coordinates,radius} from './globe.js';
+import {globeFrame,coordinates} from './globe.js';
 import {moonApproach} from './moon.js';
 import {Flight,smooth} from './flight.js';
 import {relief} from './relief.js';
@@ -73,12 +73,12 @@ async function init(){
     $('#phase span').textContent=state.lunar?'Moon':a>100000?'Orbit':a>30000?'Reentry':a>11000?'Stratosphere':a>2500?'Troposphere':'Final approach';
     $('#status').textContent=state.deployed?(state.open>.91?'Open':state.open>.02?'Opening':'No drag'):'Packed';
   }
-  let orbitYaw=0,orbitPitch=0,openedAt=0,tracking=0,lastOrigin;
+  let orbitYaw=0,orbitPitch=0,openedAt=0,lastOrigin;
   function draw(dt=0){
     if(lastOrigin!==state.origin){
       lastOrigin=state.origin;
       input.center();
-      orbitYaw=orbitPitch=tracking=0;
+      orbitYaw=orbitPitch=0;
       place(state.origin);
     }
     if(!state.deployed)input.center();
@@ -97,7 +97,6 @@ async function init(){
       :state.mode==='orbit'&&state.time>3
       ? 'Click Earth to mark a spot or use a flight control'
       : looking&&state.elapsed-openedAt<5?'Drag to look around · Double-tap to center'
-      : state.target&&state.elapsed<4?'Hold W or push up to follow your marker'
       : state.deployed&&state.alt>33000?'Parachute released · Waiting for air'
       : state.mode==='flight'&&state.agl<620&&!state.deployed?'Deploy parachute for a soft landing':'';
     const a=state.alt;
@@ -105,12 +104,7 @@ async function init(){
         -.22*state.lean*smooth(4,900,state.agl);
     const divePitch=1.50-.56*Math.max(0,state.lean);
     const directPitch=T.MathUtils.lerp(glidePitch,divePitch,state.dive);
-    const trackingGoal=state.guiding(input);
-    tracking=T.MathUtils.damp(tracking,trackingGoal?1:0,4,dt);
-    const distanceToGoal=state.target?Math.hypot(state.target.x-state.x,state.target.z-state.z):0;
-    const sightline=Math.atan2(state.agl+distanceToGoal**2/(2*radius),distanceToGoal);
-    const aimed=T.MathUtils.lerp(directPitch,Math.max(.36,sightline-.29),tracking);
-    const pitch=T.MathUtils.lerp(aimed,.28,state.open);
+    const pitch=T.MathUtils.lerp(directPitch,.28,state.open);
     const view={
       globe:orient(state),
       pitch:pitch+orbitPitch,

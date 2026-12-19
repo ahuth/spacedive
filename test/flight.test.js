@@ -53,6 +53,19 @@ test('parachute lands gently on a slope and reset clears flight state',()=>{
 const glide={...neutral,y:1};
 const dive={...neutral,dive:true};
 
+test('a marker never turns or slows forward flight, even when behind the pilot',()=>{
+  const marked=start(),plain=start();
+  marked.target={x:-1000,z:1000};
+  for(const s of [marked,plain])s.heading=Math.PI/2;
+  for(const input of [glide,{...dive,y:1},{...glide,x:-1},{...glide,y:.75}]){
+    fly(marked,input,1);
+    fly(plain,input,1);
+    assert.deepEqual({...marked,target:null},{...plain});
+  }
+  assert.equal(marked.bearing,0);
+  assert.ok(marked.east>20000&&marked.vz<0);
+});
+
 test('an unsteered dive settles into a vertical drop and lasts about half a minute',()=>{
   const s=start();
   fly(s,dive,2);

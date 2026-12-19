@@ -71,8 +71,8 @@ export function controls(state,sound,waypoint){
     $('#detail').textContent=state.lunar?
       'You hit the Moon after '+state.elapsed.toFixed(1)+'s.\nTurn or dive to pass beneath it.':landed?
       Math.floor(sec/60)+'m '+String(sec%60).padStart(2,'0')+'s in flight   ·   '+Math.round(state.speed)+' m/s at landing\n'+state.rangeKm.toFixed(1)+' km from your starting point\n'+$('#coords').textContent:
-      'A / D turn. W extends your glide. S flies backward.\nHold Shift to dive. Steer with WASD. Click Earth to mark a spot.\nHold W to follow the marker. X clears it.\nDrag under canopy to look around. C centers the camera.\nSpace opens or repacks the parachute. M toggles audio.';
-    if(!landed&&matchMedia('(pointer:coarse)').matches)$('#detail').textContent='Move left or right to turn. Push up to glide.\nTap Earth to mark a spot. Push up to track it.\nDrag to look around under canopy.\nTap Parachute to deploy or repack.';
+      'A / D turn. W flies forward. S flies backward.\nHold Shift to dive. Steer with WASD.\nClick Earth to mark a spot. X clears it.\nDrag under canopy to look around. C centers the camera.\nSpace opens or repacks the parachute. M toggles audio.';
+    if(!landed&&matchMedia('(pointer:coarse)').matches)$('#detail').textContent='Move left or right to turn. Push up to fly forward.\nTap Earth to mark a spot. Tap the sky to clear it.\nDrag to look around under canopy.\nTap Parachute to deploy or repack.';
     $('#primary').textContent=landed?'Dive again':'Resume';
     $('#restart').style.display=landed?'none':'flex';
   }
