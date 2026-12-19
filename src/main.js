@@ -93,7 +93,7 @@ async function init(){
     const distance=3.5+state.open*3;
     const back=distance*Math.cos(view.pitch);
     camera.position.set(state.x-Math.sin(view.yaw)*back,a+1.8+distance*Math.sin(view.pitch),state.z+Math.cos(view.yaw)*back);
-    if(a<5000)camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+1.2);
+    if(a<7000)camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+1.2);
     camera.rotation.set(-view.pitch,-view.yaw,view.roll,'YXZ');
     drawTerrain(renderer,camera,state);
     drawAir(renderer,camera,state);

@@ -81,7 +81,7 @@ export class Flight {
       this.mode='landed';
       return;
     }
-    const floor=this.alt>16000?0:ground(this.x,this.z)*(1-smooth(5000,16000,this.alt));
+    const floor=this.alt>16000?0:ground(this.x,this.z)*(1-smooth(7000,16000,this.alt));
     this.agl=this.alt-floor;
     if(this.agl<=0){
       this.agl=0;

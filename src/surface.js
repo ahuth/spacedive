@@ -90,12 +90,15 @@ export function surface(){
     if(!current(Math.floor(i/tile),Math.floor(j/tile)))return T.DataUtils.fromHalfFloat(T.DataUtils.toHalfFloat(elevation(i*step,j*step)));
     return T.DataUtils.fromHalfFloat(map[wrap(j,size)*size+wrap(i,size)]);
   }
-  // Match WebGL's linear filtering at the same four world-space grid points.
-  function height(x,z){
+  // Use the exact diagonal of PlaneGeometry's cells so trees, the
+  // character, and the visible triangles all meet the same surface.
+  function height(x,z,waterLevel=false){
     const u=x/step,v=z/step;
     const i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j;
-    return (sample(i,j)*(1-s)+sample(i+1,j)*s)*(1-t)+
-           (sample(i,j+1)*(1-s)+sample(i+1,j+1)*s)*t;
+    const floor=waterLevel?0:-Infinity;
+    const b=Math.max(floor,sample(i+1,j)),c=Math.max(floor,sample(i,j+1));
+    return s+t<=1 ? Math.max(floor,sample(i,j))*(1-s-t)+b*s+c*t
+      : Math.max(floor,sample(i+1,j+1))*(s+t-1)+b*(1-t)+c*(1-s);
   }
-  return {height,texture,update,width,size};
+  return {height,ground:(x,z)=>height(x,z,true),texture,update,width,size,step,tile};
 }

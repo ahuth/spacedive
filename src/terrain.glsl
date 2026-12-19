@@ -1,4 +1,4 @@
-varying vec3 world;
+varying vec3 world,tilePosition;
 varying float height;
 varying vec3 gradient;
 uniform sampler2D detail;
@@ -6,7 +6,7 @@ uniform vec3 sun,shadow;
 uniform float time;
 float noise(vec2 uv){ return texture2D(detail,uv).r; }
 void main(){
-  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
+  vec3 n=normalize(cross(dFdx(tilePosition),dFdy(tilePosition)));
   if(n.y<0.) n=-n;
   n=normalize(mix(n,gradient,.7));
   vec2 p=world.xz;
