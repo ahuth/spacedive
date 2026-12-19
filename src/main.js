@@ -65,19 +65,30 @@ async function init(){
     $('#unit').textContent=a>=10000?'km':'m';
     $('#speed').textContent=Math.round(state.speed).toLocaleString('en-US');
     $('#ticks').style.transform='translateY('+(-Math.log1p(a/70)*1600%50)+'px)';
-    $('#bearing').textContent=state.mode==='flight'?String(state.bearing).padStart(3,'0')+'°':'';
-    const heading=Math.atan2(Math.sin(state.heading),Math.cos(state.heading));
+    const direction=state.heading+orbitYaw;
+    const degrees=(Math.round(direction*180/Math.PI)%360+360)%360;
+    $('#bearing').textContent=state.mode==='flight'?String(degrees).padStart(3,'0')+'°':'';
+    const heading=Math.atan2(Math.sin(direction),Math.cos(direction));
     $('#tape').style.transform='translateX('+(-864-heading*576/Math.PI)+'px)';
     $('#phase span').textContent=state.lunar?'Moon':a>100000?'Orbit':a>30000?'Reentry':a>11000?'Stratosphere':a>2500?'Troposphere':'Final approach';
     $('#status').textContent=state.deployed?(state.open>.91?'Open':state.open>.02?'Opening':'No drag'):'Packed';
   }
-  let tracking=0,lastOrigin;
+  let orbitYaw=0,orbitPitch=0,openedAt=0,tracking=0,lastOrigin;
   function draw(dt=0){
     if(lastOrigin!==state.origin){
       lastOrigin=state.origin;
-      tracking=0;
+      input.center();
+      orbitYaw=orbitPitch=tracking=0;
       place(state.origin);
     }
+    if(!state.deployed)input.center();
+    if(state.open<.15)openedAt=state.elapsed;
+    const looking=state.open>.15;
+    $('#game').classList.toggle('looking',looking);
+    const follow=1-Math.exp(-dt*15);
+    const delta=input.lookYaw-orbitYaw;
+    orbitYaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*follow;
+    orbitPitch+=(input.lookPitch-orbitPitch)*follow;
     const {range,impact}=moonApproach(state);
     const danger=state.mode==='flight'&&impact<7;
     $('#notice').classList.toggle('alert',danger);
@@ -85,6 +96,7 @@ async function init(){
       :state.mode==='flight'&&range<80000?'Moon · '+(range/1000).toFixed(1)+' km'
       :state.mode==='orbit'&&state.time>3
       ? 'Click Earth to mark a spot or use a flight control'
+      : looking&&state.elapsed-openedAt<5?'Drag to look around · Double-tap to center'
       : state.target&&state.elapsed<4?'Hold W or push up to follow your marker'
       : state.deployed&&state.alt>33000?'Parachute released · Waiting for air'
       : state.mode==='flight'&&state.agl<620&&!state.deployed?'Deploy parachute for a soft landing':'';
@@ -101,9 +113,9 @@ async function init(){
     const pitch=T.MathUtils.lerp(aimed,.28,state.open);
     const view={
       globe:orient(state),
-      pitch,
-      yaw:state.heading+Math.max(0,.52-camera.aspect*.39)*(1-smooth(10,13,state.elapsed)),
-      roll:-.065*smooth(20000,200000,a)+.007*Math.sin(state.time*.83)+.23*state.bank,
+      pitch:pitch+orbitPitch,
+      yaw:state.heading+orbitYaw+Math.max(0,.52-camera.aspect*.39)*(1-smooth(10,13,state.elapsed)),
+      roll:-.065*smooth(20000,200000,a)+.007*Math.sin(state.time*.83)+.23*state.bank*(1-state.open),
       zoom:1.11+.33*state.dive
     };
     renderer.clear();
@@ -121,7 +133,7 @@ async function init(){
     drawRush(renderer,camera,state);
     camera.updateMatrixWorld();
     marker.draw(view.globe);
-    drawDiver(renderer,camera.aspect,state);
+    drawDiver(renderer,camera.aspect,state,{orbitYaw,orbitPitch});
     hud(view.globe);
   }
   draw();

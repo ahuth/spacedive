@@ -91,5 +91,8 @@ header{z-index:1;pointer-events:none}
 #pin i{display:block;width:16px;height:16px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid;border-radius:3px}
 #pin.off i{transform:translate(-50%,-50%) rotate(var(--angle)) rotate(45deg);border-bottom:none;border-left:none}
 #pin span{position:absolute;left:50%;transform:translateX(-60%);top:15px;font:700 11px Mono;white-space:nowrap;background:#03132599;border-radius:9px;padding:3px 8px}
+#game.looking #view{cursor:grab}
+#game.looking #view:active{cursor:grabbing}
+#game.looking .shade,#game.looking #meters,#game.looking #notice,#game.looking #phase,#game.looking #chute{pointer-events:none}
 @media(max-height:520px){#modal{overflow:auto;justify-content:flex-start!important}#modal button{flex-shrink:0}}
 #notice{max-width:92vw;white-space:normal;text-align:center;width:max-content}

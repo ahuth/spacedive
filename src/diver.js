@@ -158,11 +158,12 @@ export function diver(){
     limbs.push({s,arm,fore,leg,shin});
   }
   const chute=makeChute(pivot);
-  return (renderer,aspect,state)=>{
+  return (renderer,aspect,state,{orbitYaw,orbitPitch})=>{
     const {time:t,dive:d,open:p,bank:b,lean:f}=state;
     const wave=Math.sin(t*1.63),wobble=Math.sin(t*.83);
     camera.aspect=aspect;
-    camera.position.z=(6.1+.85*d+5.95*p)*Math.max(1,.82/aspect);
+    camera.rotation.set(-orbitPitch,-orbitYaw,0,'YXZ');
+    camera.position.set(0,0,(6.1+.85*d+5.95*p)*Math.max(1,.82/aspect)).applyQuaternion(camera.quaternion);
     camera.updateProjectionMatrix();
     pivot.position.set(.26*b+.043*wobble,-.14+.04*wave-.21*f*(1-p)-1.46*p,0);
     pivot.rotation.z=-(.31-.14*p)*b+.038*wobble;
