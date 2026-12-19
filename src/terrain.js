@@ -1,6 +1,7 @@
 import mapShader from './map.glsl';
 import * as T from 'three';
-import {surface,noise,random} from './surface.js';
+import {scenery} from './scenery.js';
+import {surface,noise} from './surface.js';
 import {launchFrame,radius} from './globe.js';
 import fragmentShader from './terrain.glsl';
 
@@ -10,7 +11,7 @@ function detailMap(){
     let f=0;
     for(let i=0;i<6;i++){
       const scale=8<<i;
-      f+=noise(x/n*scale,y/n*scale)*(.44*Math.pow(.59,i));
+      f+=noise(x/n*scale,y/n*scale,scale-1)*(.44*Math.pow(.59,i));
     }
     values[y*n+x]=255*Math.min(1,f);
   }
@@ -23,46 +24,10 @@ function detailMap(){
   return texture;
 }
 
-function forest(scene,height){
-  const profile=[[0,-.55],[.15,-.55],[.15,-.28],[1,-.28],[.54,-.069],[.87,-.07],[.41,.135],[.69,.135],[.27,.32],[.45,.32],[0,.63]];
-  const geometry=new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),6);
-  const mat=new T.MeshLambertMaterial({color:0xffffff,flatShading:true});
-  const count=11500,trees=new T.InstancedMesh(geometry,mat,count);
-  const matrix=new T.Matrix4(),color=new T.Color();
-  trees.frustumCulled=false;
-  scene.add(trees);
-  let prevX,prevZ,prevOrigin;
-  return (x,z,alt,origin)=>{
-    trees.visible=alt<3500;
-    if(!trees.visible)return;
-    const cx=Math.round(x/320),cz=Math.round(z/320);
-    if(prevX===cx&&prevZ===cz&&prevOrigin===origin)return;
-    prevOrigin=origin;
-    prevX=cx;prevZ=cz;
-    let index=0;
-    trees.position.set(cx*320,0,cz*320);
-    for(let i=cx-4;i<=cx+4;i++)for(let j=cz-4;j<=cz+4;j++){
-      const rand=random(Math.imul(i,73559)^Math.imul(j,79549));
-      for(let k=0;k<232;k++){
-        const u=(i+rand()-.5)*320,v=(j+rand()-.5)*320;
-        const h=height(u,v),s=6+rand()*15;
-        if(h<6||h>1360+rand()*240||noise(u*.004,v*.004)<.39||index>=count)continue;
-        matrix.makeScale(.21*s,s*1.25,.21*s);
-        matrix.setPosition(u-cx*320,h+.33*s,v-cz*320);
-        trees.setMatrixAt(index,matrix);
-        color.setHSL(.38+rand()*.067,.33+rand()*.23,.115+rand()*.115);
-        trees.setColorAt(index++,color);
-      }
-    }
-    trees.count=index;
-    trees.instanceMatrix.needsUpdate=true;
-    if(trees.instanceColor)trees.instanceColor.needsUpdate=true;
-  };
-}
-
 export function landscape(atlas,earth){
   const scene=new T.Scene();
-  const {height,ground,relocate,texture,update,width,size,step,tile}=surface(atlas);
+  const land=surface(atlas);
+  const {height,ground,relocate,texture,update,width,size,step,tile}=land;
   const sky=new T.Color(0xc6e2fa);
   scene.fog=new T.FogExp2(sky,.000092);
   const uniforms={
@@ -81,7 +46,8 @@ export function landscape(atlas,earth){
     uniforms,fragmentShader:mapShader+fragmentShader,transparent:true,side:T.DoubleSide,
     vertexShader:`
     varying vec3 world,gradient,direction,tilePosition;
-    varying float height;
+    varying float height,climate,exposure;
+    uniform vec3 sun;
     uniform sampler2D heights;
     uniform float size,width,radius;
     uniform mat3 launch;
@@ -89,7 +55,19 @@ export function landscape(atlas,earth){
     void main(){
       vec2 xz=position.xz+modelMatrix[3].xz;
       vec2 uv=mod(xz,width)/width+.5/size;
-      height=texture2D(heights,uv).r;
+      vec2 data=texture2D(heights,uv).rg;
+      height=data.r;
+      climate=data.g;
+      // Trace toward the sun at increasing distances for cast shadows.
+      float skyline=0.;
+      vec2 ray=normalize(sun.xz);
+      float reach=width/size;
+      for(int i=0;i<9;i++){
+        float other=texture2D(heights,uv+ray*reach/width).r;
+        skyline=max(skyline,(other-max(height,0.))/reach);
+        reach*=1.62;
+      }
+      exposure=1.-smoothstep(.38,.86,skyline);
       vec2 off=vec2(1./size,0.);
       gradient=normalize(vec3(texture2D(heights,uv-off).r-texture2D(heights,uv+off).r,
                    2.*width/size,texture2D(heights,uv-off.yx).r-texture2D(heights,uv+off.yx).r));
@@ -109,7 +87,7 @@ export function landscape(atlas,earth){
     scene.add(patch);
     patches.push({patch,i,j});
   }
-  const forestUpdate=forest(scene,height);
+  const populate=scenery(scene,land,uniforms);
   scene.add(new T.HemisphereLight(0xfff9ec,0xa6c2d5,1.85));
   const sun=new T.DirectionalLight(0xfff4d4,2.8);
   sun.position.copy(uniforms.sun.value);
@@ -125,7 +103,7 @@ export function landscape(atlas,earth){
     }
     uniforms.shadow.value.set(x,z,agl);
     uniforms.time.value=time;
-    forestUpdate(x,z,alt,state.origin);
+    populate(state);
     renderer.render(scene,camera);
   };
   function place(origin){

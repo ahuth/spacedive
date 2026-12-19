@@ -6,6 +6,7 @@ import mono from '@fontsource/space-mono/files/space-mono-latin-700-normal.woff2
 import {globeFrame,coordinates} from './globe.js';
 import {moonApproach} from './moon.js';
 import {Flight,smooth} from './flight.js';
+import {climateMap} from './biomes.js';
 import {relief} from './relief.js';
 import compressed from '../assets/relief.gz';
 import {orbit} from './orbit.js';
@@ -41,6 +42,7 @@ async function init(){
   const atlas=relief(new Uint8Array(await new Response(stream).arrayBuffer()));
   const {draw:drawOrbit,earth}=await orbit(atlas);
   const drawDiver=diver();
+  atlas.setClimate(climateMap(earth));
   const state=new Flight();
   const orient=globeFrame();
   const sound=new Sound();

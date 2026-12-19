@@ -1,3 +1,4 @@
+import {smooth} from './flight.js';
 import * as T from 'three';
 
 export function random(seed){
@@ -5,10 +6,10 @@ export function random(seed){
 }
 const rng=random(7723);
 const lattice=Float32Array.from({length:65536},()=>rng());
-export function noise(x,y){
+export function noise(x,y,mask=255){
   const i=Math.floor(x),j=Math.floor(y);
   const u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);
-  const left=i&255,right=(i+1)&255,top=(j&255)*256,bottom=((j+1)&255)*256;
+  const left=i&mask,right=(i+1)&mask,top=(j&mask)*256,bottom=((j+1)&mask)*256;
   return (lattice[top+left]*(1-a)+lattice[top+right]*a)*(1-b)+
          (lattice[bottom+left]*(1-a)+lattice[bottom+right]*a)*b;
 }
@@ -19,15 +20,32 @@ export function noise(x,y){
 const size=1024,step=64,width=size*step,tile=64,across=size/tile;
 const wrap=(i,n)=>((i%n)+n)%n;
 
-// Local ridges add fine structure without crossing the coastline or
-// relocating major relief. The input is the same atlas used in orbit.
-function elevation(base,x,z){
-  const h=base(x,z);
+// Keep the atlas coastline and large-scale elevations. Warp the local
+// drainage and vary ridge spacing so neighboring valleys look distinct.
+function elevation(base,x,z,region){
+  const h=base(x,z,region);
   if(h<=0)return h;
-  const a=x/1350,b=z/1350;
+  const u=x/1800,v=z/1800;
+  const a=u+.68*noise(u*.84,v*.84),b=v+.57*noise(v*.7,u*.7);
+  const hills=noise(a*.65,b*.65);
   const ridge=1-Math.abs(2*noise(a,b)-1);
-  const fine=noise(a*4,b*4)-.5;
-  return h*(1+.19*(ridge-.5)+.08*fine)+Math.min(1,h/60)*(38*ridge+22*fine);
+  const spur=1-Math.abs(2*noise(a*1.95+b,b*1.95-a)-1);
+  const crag=noise(b*5.3,a*5.3);
+  const mountain=smooth(140,1500,h);
+  const folded=ridge*ridge*(.58+.42*spur)+.21*spur*spur+.1*crag;
+  const relief=(.17+.83*hills)*(160+mountain*520)+Math.min(380,h*.24);
+  let detail=relief*(folded-.17)+hills*hills*120;
+  const dry=smooth(.28,.79,region.climate);
+  if(dry>0){
+    // Wind-swept dunes below eroded sandstone tables.
+    const crest=(x+.36*z)/520+noise(a*1.6,b*1.6)*.56;
+    const wave=crest-Math.floor(crest);
+    const dune=Math.min(wave/.72,(1-wave)/.28);
+    const mesa=smooth(.57,.68,hills+.15*(spur-.5)+.06*(crag-.5));
+    const sand=52*dune*dune+mesa*(145+95*ridge)+20*crag;
+    detail+=(sand-detail)*dry*(1-mountain*.77);
+  }
+  return h+smooth(0,70,h)*detail;
 }
 
 export function surface(atlas){
@@ -39,9 +57,10 @@ export function surface(atlas){
     tiles.fill(undefined);
     lastX=lastZ=undefined;
   }
-  const map=new Uint16Array(size*size);
+  const region={climate:0};
+  const map=new Uint16Array(size*size*2);
   const tiles=new Array(across*across);
-  const texture=new T.DataTexture(map,size,size,T.RedFormat,T.HalfFloatType);
+  const texture=new T.DataTexture(map,size,size,T.RGFormat,T.HalfFloatType);
   texture.wrapS=texture.wrapT=T.RepeatWrapping;
   texture.minFilter=texture.magFilter=T.LinearFilter;
   texture.needsUpdate=true;
@@ -49,8 +68,10 @@ export function surface(atlas){
   function populate(tx,tz){
     const offset=wrap(tz,across)*tile*size+wrap(tx,across)*tile;
     for(let j=0;j<tile;j++)for(let i=0;i<tile;i++){
-      const h=elevation(base,(tx*tile+i)*step,(tz*tile+j)*step);
-      map[offset+j*size+i]=T.DataUtils.toHalfFloat(h);
+      const h=elevation(base,(tx*tile+i)*step,(tz*tile+j)*step,region);
+      const k=(offset+j*size+i)*2;
+      map[k]=T.DataUtils.toHalfFloat(h);
+      map[k+1]=T.DataUtils.toHalfFloat(region.climate);
     }
     tiles[slot(tx,tz)]={tx,tz};
   }
@@ -77,9 +98,12 @@ export function surface(atlas){
     lastX=cx;lastZ=cz;
     texture.needsUpdate=true;
   }
-  function sample(i,j){
-    if(!current(Math.floor(i/tile),Math.floor(j/tile)))return T.DataUtils.fromHalfFloat(T.DataUtils.toHalfFloat(elevation(base,i*step,j*step)));
-    return T.DataUtils.fromHalfFloat(map[wrap(j,size)*size+wrap(i,size)]);
+  function sample(i,j,channel=0){
+    if(!current(Math.floor(i/tile),Math.floor(j/tile))){
+      const h=elevation(base,i*step,j*step,region);
+      return T.DataUtils.fromHalfFloat(T.DataUtils.toHalfFloat(channel?region.climate:h));
+    }
+    return T.DataUtils.fromHalfFloat(map[2*(wrap(j,size)*size+wrap(i,size))+channel]);
   }
   // Use the exact diagonal of PlaneGeometry's cells so trees, the
   // character, and the visible triangles all meet the same surface.
@@ -91,5 +115,6 @@ export function surface(atlas){
     return s+t<=1 ? Math.max(floor,sample(i,j))*(1-s-t)+b*s+c*t
       : Math.max(floor,sample(i+1,j+1))*(s+t-1)+b*(1-t)+c*(1-s);
   }
-  return {relocate,height,ground:(x,z)=>height(x,z,true),texture,update,width,size,step,tile};
+  const climate=(x,z)=>sample(Math.round(x/step),Math.round(z/step),1);
+  return {relocate,height,climate,ground:(x,z)=>height(x,z,true),texture,update,width,size,step,tile};
 }

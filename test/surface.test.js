@@ -63,3 +63,21 @@ test('ground contact follows the two fixed triangles in each cell',()=>{
   assert.equal(ground(x+step/4,z+step/4),corner(0,0)/2+edge);
   assert.equal(ground(x+3*step/4,z+3*step/4),corner(1,1)/2+edge);
 });
+
+test('local ridges and dunes add distinct relief without changing the waterline',()=>{
+  function transect(climate,level){
+    const land=surface({local:()=> (x,z,region)=>{
+      region.climate=climate;
+      return level;
+    }});
+    land.relocate({x:0,z:0});
+    return Array.from({length:160},(_,i)=>land.height(i*land.step,0));
+  }
+  const hills=transect(0,240),desert=transect(1,240);
+  assert.notDeepEqual(hills,desert);
+  for(const heights of [hills,desert]){
+    assert.ok(Math.max(...heights)-Math.min(...heights)>100);
+    assert.ok(Math.min(...heights)>0);
+  }
+  for(const level of [-40,0])assert.ok(transect(1,level).every(h=>h===level));
+});

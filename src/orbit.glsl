@@ -55,7 +55,13 @@ void main(){
     detail=mix(detail,small,1.-smoothstep(15.,140.,h));
     vec2 texel=vec2(1./8192.,1./4096.);
     float slope=mapSample(relief,uv+texel).r-mapSample(relief,uv-texel).r;
-    base*=1.+clamp(slope*2.,-.3,.3)*(1.-sea);
+    // Bring out the same high ridges and shallows seen on approach.
+    float highland=smoothstep(90.,166.,level);
+    float strata=mapSample(relief,uv+texel*2.6).r-mapSample(relief,uv-texel*2.6).r;
+    vec3 peaks=mix(land,vec3(.84,.907,.975),highland*.72);
+    peaks*=1.+clamp(slope*2.85+strata*.8,-.44,.37);
+    base=mix(base,peaks,(1.-sea)*.91);
+    base+=vec3(.008,.205,.204)*sea*smoothstep(-14.,-1.,level);
     float weather=smoothstep(14.,65.,h);
     base*=1.-shadow*.45*weather;
     float coverage=clamp(c*1.34+detail*.58-.085,0.,1.);
