@@ -34,3 +34,22 @@ export function coordinates(frame){
   const degrees=a=>(Math.abs(a)*180/Math.PI).toFixed(2)+'°';
   return degrees(latitude)+(latitude<0?'S':'N')+'  '+degrees(longitude)+(longitude<0?'W':'E');
 }
+
+// The local flight plane uses the exponential map at the launch point.
+// These two functions also map terrain samples and picked landmarks.
+export function launchFrame(origin){
+  return globeFrame()({origin,east:0,south:0});
+}
+
+export function directionAt(frame,east,south,out=new Vector3()){
+  const d=Math.hypot(east,south);
+  const k=d?Math.sin(d/radius)/d:1/radius;
+  return out.set(east*k,Math.cos(d/radius),south*k).applyMatrix3(frame);
+}
+
+export function flightPoint(origin,normal){
+  const p=normal.clone().applyMatrix3(launchFrame(origin).transpose());
+  const length=Math.hypot(p.x,p.z);
+  const k=length?radius*Math.atan2(length,p.y)/length:radius;
+  return {x:origin.x+p.x*k,z:origin.z+p.z*k};
+}

@@ -1,5 +1,7 @@
+import mapShader from './map.glsl';
 import * as T from 'three';
-import {surface,noise,random,climate} from './surface.js';
+import {surface,noise,random} from './surface.js';
+import {launchFrame,radius} from './globe.js';
 import fragmentShader from './terrain.glsl';
 
 function detailMap(){
@@ -44,7 +46,7 @@ function forest(scene,height){
       for(let k=0;k<232;k++){
         const u=(i+rand()-.5)*320,v=(j+rand()-.5)*320;
         const h=height(u,v),s=6+rand()*15;
-        if(Math.abs(climate(u,v))>.63||h<6||h>1360+rand()*240||noise(u*.004,v*.004)<.39||index>=count)continue;
+        if(h<6||h>1360+rand()*240||noise(u*.004,v*.004)<.39||index>=count)continue;
         matrix.makeScale(.21*s,s*1.25,.21*s);
         matrix.setPosition(u-cx*320,h+.33*s,v-cz*320);
         trees.setMatrixAt(index,matrix);
@@ -58,13 +60,14 @@ function forest(scene,height){
   };
 }
 
-export function landscape(){
+export function landscape(atlas,earth){
   const scene=new T.Scene();
-  const {height,ground,texture,update,width,size,step,tile}=surface();
+  const {height,ground,relocate,texture,update,width,size,step,tile}=surface(atlas);
   const sky=new T.Color(0xc6e2fa);
   scene.fog=new T.FogExp2(sky,.000092);
   const uniforms={
-    heights:{value:texture},detail:{value:detailMap()},
+    heights:{value:texture},detail:{value:detailMap()},launch:{value:new T.Matrix3()},earth:{value:earth},
+    home:{value:new T.Vector2()},radius:{value:radius},
     sun:{value:new T.Vector3(-.78,.62,-.3).normalize()},
     shadow:{value:new T.Vector3()},time:{value:0},size:{value:size},width:{value:width}
   };
@@ -75,12 +78,14 @@ export function landscape(){
   grid.rotateX(-Math.PI/2);
   grid.boundingSphere=new T.Sphere(new T.Vector3(0,2300,0),4500);
   const material=new T.ShaderMaterial({
-    uniforms,fragmentShader,transparent:true,side:T.DoubleSide,
+    uniforms,fragmentShader:mapShader+fragmentShader,transparent:true,side:T.DoubleSide,
     vertexShader:`
-    varying vec3 world,gradient,tilePosition;
+    varying vec3 world,gradient,direction,tilePosition;
     varying float height;
     uniform sampler2D heights;
-    uniform float size,width;
+    uniform float size,width,radius;
+    uniform mat3 launch;
+    uniform vec2 home;
     void main(){
       vec2 xz=position.xz+modelMatrix[3].xz;
       vec2 uv=mod(xz,width)/width+.5/size;
@@ -89,6 +94,10 @@ export function landscape(){
       gradient=normalize(vec3(texture2D(heights,uv-off).r-texture2D(heights,uv+off).r,
                    2.*width/size,texture2D(heights,uv-off.yx).r-texture2D(heights,uv+off.yx).r));
       world=vec3(xz.x,max(0.,height),xz.y);
+      vec2 delta=xz-home;
+      float angle=length(delta)/radius;
+      vec2 tangent=delta*sin(angle)/max(length(delta),.001);
+      direction=launch*vec3(tangent.x,cos(angle),tangent.y);
       tilePosition=vec3(position.x,world.y,position.z);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(tilePosition,1.);
     }`
@@ -119,5 +128,10 @@ export function landscape(){
     forestUpdate(x,z,alt,state.origin);
     renderer.render(scene,camera);
   };
-  return {height,ground,draw};
+  function place(origin){
+    relocate(origin);
+    uniforms.home.value.set(origin.x,origin.z);
+    uniforms.launch.value.copy(launchFrame(origin));
+  }
+  return {height,ground,draw,place};
 }

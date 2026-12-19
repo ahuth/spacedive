@@ -1,29 +1,42 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {surface} from '../src/surface.js';
-import {Flight} from '../src/flight.js';
+import {relief} from '../src/relief.js';
+import {radius} from '../src/globe.js';
 
-test('distant landings use the same terrain before and after the grid moves',()=>{
-  const {update,height,width,ground}=surface();
-  const samples=[];
-  for(const sign of [1,-1]){
-    const flight=new Flight({x:sign*4300000,z:-2100000});
-    flight.start();
-    for(let n=0;n<1600&&flight.mode==='flight';n++){
-      flight.tick(.1,{x:n<10?sign:0,y:1,dive:false},ground);
-      update(flight.x,flight.z,flight.alt);
-    }
-    assert.equal(flight.mode,'landed');
-    assert.ok(flight.rangeKm>1200);
-    assert.equal(flight.alt,ground(flight.x,flight.z));
-    samples.push({x:flight.x,z:flight.z,h:height(flight.x,flight.z)});
-    assert.notEqual(height(flight.x+width,flight.z),height(flight.x,flight.z));
+const atlas=relief(gunzipSync(readFileSync(new URL('../assets/relief.gz',import.meta.url))));
+const rad=Math.PI/180;
+const location=(lat,lon)=>({x:lon*rad*radius,z:-lat*rad*radius});
+
+test('landmarks match the orbital map, including coastlines and high terrain',()=>{
+  const land=surface(atlas);
+  for(const [lat,lon,min,max] of [[0,0,-100,0],[37.77,-122.42,0,150],[37.7,-123.1,-100,0],
+    [27.988,86.925,3500,6000],[35.36,138.73,1250,2600]]){
+    const origin=location(lat,lon);
+    land.relocate(origin);
+    const h=land.height(origin.x,origin.z);
+    assert.ok(h>min&&h<max,lat+', '+lon+' gave '+h);
   }
-  for(const {x,z,h} of samples)assert.equal(height(x,z),h);
+});
+
+test('terrain stays fixed when patches move, wrap, and reload',()=>{
+  const {relocate,update,height,width}=surface(atlas);
+  const origin=location(46.55,7.86);
+  relocate(origin);
+  const {x,z}=origin;
+  const samples=Array.from({length:30},(_,i)=>height(x+i*16.34,z-i*.81));
+  for(const d of [0,1,2300,width*2,0]){
+    update(x+d,z+d,200);
+    samples.forEach((v,i)=>assert.equal(height(x+i*16.34,z-i*.81),v));
+  }
 });
 
 test('ground contact follows the two fixed triangles in each cell',()=>{
-  const {height,ground,step}=surface();
+  const land=surface(atlas);
+  land.relocate(location(0,0));
+  const {height,ground,step}=land;
   const corner=(i,j)=>Math.max(0,height(i*step,j*step));
   const edge=(corner(1,0)+corner(0,1))/4;
   assert.equal(ground(step/4,step/4),corner(0,0)/2+edge);

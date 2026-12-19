@@ -1,3 +1,4 @@
+import mapShader from './map.glsl';
 import {moon as satellite,relativeMoon} from './moon.js';
 import * as T from 'three';
 import earth from '../assets/8k_earth_daymap.jpg';
@@ -6,11 +7,11 @@ import stars from '../assets/8k_stars_milky_way.jpg';
 import moon from '../assets/2k_moon.jpg';
 import fragmentShader from './orbit.glsl';
 
-export async function orbit() {
+export async function orbit(atlas) {
   const scene = new T.Scene();
   const loader = new T.TextureLoader();
   const compact = matchMedia('(pointer: coarse)').matches || innerWidth<700;
-  const uniforms = {};
+  const uniforms = {relief:{value:atlas.texture}};
   await Promise.all(Object.entries({earth, clouds, stars, moon}).map(async ([name,url]) => {
     let texture;
     if(compact && name!=='moon' && typeof createImageBitmap==='function'){
@@ -28,12 +29,12 @@ export async function orbit() {
   for (const name of ['aspect','alt','t','pitch','roll','yaw','zoom','globe','lunar']) uniforms[name] = {value:0};
   const plane = new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms, vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}',
-    fragmentShader,depthWrite:false,depthTest:false
+    fragmentShader:mapShader+fragmentShader,depthWrite:false,depthTest:false
   }));
   plane.frustumCulled = false;
   scene.add(plane);
   const lunar=new T.Vector4();
-  return (renderer,camera,state,view)=>{
+  const draw=(renderer,camera,state,view)=>{
     const p=relativeMoon(state);
     // Pull the chase camera just off the surface for the impact frame.
     const pullback=state.lunar?1.2:1;
@@ -42,4 +43,5 @@ export async function orbit() {
     for(const [name,value] of Object.entries(values)) uniforms[name].value=value;
     renderer.render(scene,camera);
   };
+  return {draw,earth:uniforms.earth.value};
 }

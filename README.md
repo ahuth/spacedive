@@ -20,10 +20,12 @@ Open [index.html](index.html) in a WebGL 2 browser. Everything is embedded, so i
 - Hold Shift for a nearly vertical, roughly 30-second descent. Release it to resume gliding in your chosen direction.
 - Deploying in orbit has no effect on speed. The canopy starts filling below 34.5 km. Release Dive and deploy when the landing prompt appears for a softer landing.
 
-The orbital view uses Earth imagery. The Moon's size and path, flight speeds and distances are compressed for play. The coordinates refer to the orbital map. The terrain below the clouds is fictional and generated along your route, with river valleys, mountains, snowfields, dry country and coastlines. The compass shows your heading in degrees. Your landing summary measures horizontal distance from your starting point.
+## World
+
+Earth imagery, ocean and lake masks, and global elevation data share a spherical coordinate system. The terrain mesh stays anchored to a 64 m grid in the compressed game world. Each flight starts with a fresh local projection. The distances, mountain heights and speed profile are scaled for play. Major landforms follow the map. Local ridges, vegetation, waves and clouds are synthesized. Individual buildings and streets are outside the map's resolution.
 
 ## Development
 
-Use Node.js with npm. Run `npm ci` to install dependencies, `npm test` for the flight simulation tests and `npm run build` to regenerate the standalone HTML after editing the source in `src/`.
+Use Node.js with npm. Run `npm ci` to install dependencies, `npm test` for the simulation and geography tests and `npm run build` to regenerate the standalone HTML.
 
-The [texture credits](assets/CREDITS.txt) and the licenses for Three.js, Orbitron, Space Grotesk and Space Mono are also embedded in the HTML.
+The [map credits](assets/CREDITS.txt) and the licenses for Three.js, Orbitron, Space Grotesk and Space Mono are embedded in the HTML. The bundled elevation grid is a gzip-compressed array of 8192 × 4096 bytes in south-to-north rows. No network requests are needed for map tiles.

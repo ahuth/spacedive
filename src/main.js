@@ -6,6 +6,8 @@ import mono from '@fontsource/space-mono/files/space-mono-latin-700-normal.woff2
 import {globeFrame,coordinates} from './globe.js';
 import {moonApproach} from './moon.js';
 import {Flight,smooth} from './flight.js';
+import {relief} from './relief.js';
+import compressed from '../assets/relief.gz';
 import {orbit} from './orbit.js';
 import {diver} from './diver.js';
 
@@ -34,13 +36,15 @@ async function init(){
   }
   resize();
   window.addEventListener('resize',resize);
-  const drawOrbit=await orbit();
+  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const atlas=relief(new Uint8Array(await new Response(stream).arrayBuffer()));
+  const {draw:drawOrbit,earth}=await orbit(atlas);
   const drawDiver=diver();
   const state=new Flight();
   const orient=globeFrame();
   const sound=new Sound();
+  const {ground,height,draw:drawTerrain,place}=landscape(atlas,earth);
   const input=controls(state,sound);
-  const {ground,height,draw:drawTerrain}=landscape();
   const drawAir=atmosphere();
   const drawRush=rush();
   // Extra labels on both ends let the tape wrap without a visible seam.
@@ -65,7 +69,12 @@ async function init(){
     $('#phase span').textContent=state.lunar?'Moon':a>100000?'Orbit':a>30000?'Reentry':a>11000?'Stratosphere':a>2500?'Troposphere':'Final approach';
     $('#status').textContent=state.deployed?(state.open>.91?'Open':state.open>.02?'Opening':'No drag'):'Packed';
   }
+  let lastOrigin;
   function draw(){
+    if(lastOrigin!==state.origin){
+      lastOrigin=state.origin;
+      place(state.origin);
+    }
     const {range,impact}=moonApproach(state);
     const danger=state.mode==='flight'&&impact<7;
     $('#notice').classList.toggle('alert',danger);

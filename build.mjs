@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 // A self-contained build keeps the game playable over file://, including the WebGL maps.
 const result = await build({
   entryPoints: ['src/main.js'], bundle: true, minify: true, write: false,
-  loader: { '.jpg': 'dataurl', '.woff2': 'dataurl', '.css': 'text', '.glsl': 'text' },
+  loader: { '.gz': 'binary', '.jpg': 'dataurl', '.woff2': 'dataurl', '.css': 'text', '.glsl': 'text' },
   target: 'es2022', legalComments: 'inline'
 });
 const notices = await Promise.all([
