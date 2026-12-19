@@ -39,6 +39,57 @@ function fabric(parent,len,r1,r2){
   geo.computeVertexNormals();
   mesh(parent,geo,white,0,0,0);
 }
+// Cross sections of Nova's suit, from the hip joints up to the collar.
+// The front and back have different depths so the pack sits flush.
+function fittedSuit(body){
+  const suit=group(body);
+  const sections=[
+    // height, half width, front, back
+    [-.083,0,0,0],[-.052,.162,.092,.132],[.018,.234,.14,.171],
+    [.081,.22,.14,.157],[.16,.181,.127,.129],[.221,.161,.125,.119],
+    [.281,.17,.144,.13],[.356,.201,.192,.148],[.411,.213,.196,.155],
+    [.488,.218,.153,.152],[.544,.199,.126,.135],[.59,.164,.111,.119]
+  ];
+  const profile=index=>new T.CatmullRomCurve3(sections.map(row=>v(row[1],row[0],row[index])),false,'catmullrom');
+  const front=profile(2),back=profile(3);
+  const sides=48,rows=56;
+  const geo=new T.CylinderGeometry(1,1,1,sides,rows,true);
+  const a=geo.attributes.position;
+  for(let row=0;row<=rows;row++){
+    const t=1-row/rows;
+    const {x:w,y,z:f}=front.getPoint(t),b=back.getPoint(t).z;
+    for(let j=0;j<=sides;j++){
+      const i=row*(sides+1)+j;
+      a.setXYZ(i,w*a.getX(i),y,T.MathUtils.lerp(-f,b,(a.getZ(i)+1)*.5));
+    }
+  }
+  geo.computeVertexNormals();
+  // Join the shading across the duplicated vertices on the back.
+  const normals=geo.attributes.normal;
+  for(let i=0;i<a.count;i+=sides+1){
+    const n=v().fromBufferAttribute(normals,i).add(v().fromBufferAttribute(normals,i+sides)).normalize();
+    normals.setXYZ(i,n.x,n.y,n.z);
+    normals.setXYZ(i+sides,n.x,n.y,n.z);
+  }
+  mesh(suit,geo,white,0,0,0);
+  const belt=ring(suit,dark,.156,.18,.205,.052);
+  belt.scale.z=.76;
+  ring(suit,ember,.176,.182,.185,.009).scale.z=.76;
+  box(suit,steel,0,.156,-.146,.09,.045,.017);
+  for(const s of [-1,1]){
+    cable(suit,rubber,[[s*.126,.167,.109],[s*.156,.108,.116],[s*.188,.052,.108],
+      [s*.221,.015,.076],[s*.238,-.028,.048],[s*.236,-.086,.025]],.016);
+    box(suit,steel,s*.179,.07,.116,.047,.055,.018).rotation.set(0,s*.61,s*.45);
+    cable(suit,rubber,[[s*.15,.55,-.08],[s*.166,.46,-.116],[s*.13,.393,-.162],
+      [s*.103,.31,-.132],[s*.109,.222,-.095],[s*.128,.147,-.112]],.019);
+    box(suit,steel,s*.156,.438,-.138,.054,.061,.03,.008).rotation.z=-s*.34;
+    box(suit,ember,s*.156,.438,-.157,.033,.027,.008).rotation.z=-s*.34;
+  }
+  box(suit,dark,0,.31,-.161,.18,.098,.046,.024);
+  box(suit,seam,0,.31,-.189,.144,.074,.011,.016);
+  box(suit,led,0,.31,-.196,.092,.016,.009);
+  return suit;
+}
 function makeChute(parent){
   const canopy=group(parent);
   // Inflated ram-air cells follow an arch. The leading edge is open.
@@ -72,8 +123,10 @@ export function diver(){
   light(0x79caff,3,1,-2,3.8);
   light(0xfff2db,-2,3,-3,3);
   const fill=light(0xb8d5ff,1,1,4,.48);
-  ball(body,dark,0,.095,0,.22,.215,.157);
-  const torso=ball(body,white,0,.325,0,.251,.334,.171);
+  const classicSuit=group(body);
+  ball(classicSuit,dark,0,.095,0,.22,.215,.157);
+  ball(classicSuit,white,0,.325,0,.251,.334,.171);
+  const suit=fittedSuit(body);
   ball(body,rubber,0,.535,0,.244,.127,.173);
   ring(body,steel,.59,.201,.205,.064);
   ring(body,seam,.619,.2,.207,.024);
@@ -120,15 +173,6 @@ export function diver(){
     box(harness,dark,s*.163,.047,.114,.065,.19,.051).rotation.z=-s*.49;
     box(harness,steel,s*.15,.016,.147,.073,.049,.032).rotation.z=-s*.49;
   }
-  const vest=group(body);
-  for(const s of [-1,1]){
-    cable(vest,rubber,[[s*.15,.55,-.08],[s*.169,.49,-.124],[s*.104,.32,-.163],[s*.143,.12,-.104]],.026);
-    box(vest,steel,s*.149,.437,-.144,.063,.067,.032,.008).rotation.z=-s*.22;
-    box(vest,ember,s*.149,.437,-.164,.039,.033,.008).rotation.z=-s*.22;
-  }
-  box(vest,dark,0,.31,-.161,.196,.115,.046,.026);
-  box(vest,seam,0,.31,-.189,.151,.083,.011,.016);
-  box(vest,led,0,.31,-.196,.092,.016,.009);
   const limbs=[];
   for(const s of [-1,1]){
     const arm=group(body,s*.231,.473,0);
@@ -187,10 +231,10 @@ export function diver(){
     camera.aspect=aspect;
     camera.rotation.set(-orbitPitch,-orbitYaw,0,'YXZ');
     camera.position.set(0,0,(6.1+.85*d+5.95*p)*Math.max(1,.82/aspect)).applyQuaternion(camera.quaternion);
-    nova.visible=vest.visible=!classic;
-    harness.scale.setScalar(classic?1:.88);
-    harness.position.y=classic?0:.008;
-    torso.scale.x=classic ? .251 : .212;
+    nova.visible=suit.visible=!classic;
+    classicSuit.visible=classic;
+    harness.scale.set(classic?1:.76,classic?1:.79,classic?1:.88);
+    harness.position.y=classic?0:.081;
     body.scale.set(classic?1:.92,1,classic?1:.94);
     camera.updateProjectionMatrix();
     pivot.position.set(.26*b+.043*wobble,-.14+.04*wave-.21*f*(1-p)-1.46*p,0);
@@ -201,7 +245,8 @@ export function diver(){
     for(const {s,arm,fore,leg,shin} of limbs){
       arm.position.x=s*(classic ? .231 : .212);
       arm.scale.set(classic?1:.91,1,classic?1:.91);
-      leg.scale.set(classic?1:.94,classic?1:1.045,classic?1:.95);
+      leg.position.x=s*(classic ? .112 : .121);
+      leg.scale.set(classic?1:.97,classic?1:1.045,classic?1:.98);
       arm.rotation.z=s*(1.32+.07*wave+.11*s*b-1.03*d+.32*d*Math.abs(b)+.81*p);
       arm.rotation.x=-.14+.2*s*b+.08*Math.cos(t*1.3+s);
       fore.rotation.z=s*(.85+.08*Math.sin(t*1.2+s)-.68*d+.42*p);
