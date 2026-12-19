@@ -43,12 +43,12 @@ async function init(){
   const {draw:drawOrbit,earth}=await orbit(atlas);
   const drawDiver=diver();
   atlas.setClimate(climateMap(earth));
-  const state=new Flight();
+  const state=new Flight(atlas.launch());
   const orient=globeFrame();
   const sound=new Sound();
   const {ground,height,draw:drawTerrain,place}=landscape(atlas,earth);
   const marker=waypoint(state,camera,ground);
-  const input=controls(state,sound,marker);
+  const input=controls(state,sound,marker,atlas.launch);
   const drawAir=atmosphere();
   const drawRush=rush();
   // Extra labels on both ends let the tape wrap without a visible seam.

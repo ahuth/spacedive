@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-export function controls(state,sound,waypoint){
+export function controls(state,sound,waypoint,launch){
   const keys=new Set();
   const input={x:0,y:0,dive:false,paused:false,lookYaw:0,lookPitch:0,classic:false};
   let drag,lastTap=-Infinity;
@@ -83,7 +83,7 @@ export function controls(state,sound,waypoint){
   }
   function reset(){
     center();
-    state.reset();
+    state.reset(launch());
     input.paused=false;
     clear();
     overlay();

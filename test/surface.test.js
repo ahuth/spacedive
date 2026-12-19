@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {Vector3} from 'three';
-import {surface} from '../src/surface.js';
+import {random,surface} from '../src/surface.js';
 import {relief} from '../src/relief.js';
 import {Flight} from '../src/flight.js';
 import {globeFrame,radius,coordinates} from '../src/globe.js';
@@ -62,6 +62,18 @@ test('ground contact follows the two fixed triangles in each cell',()=>{
   const edge=(corner(1,0)+corner(0,1))/4;
   assert.equal(ground(x+step/4,z+step/4),corner(0,0)/2+edge);
   assert.equal(ground(x+3*step/4,z+3*step/4),corner(1,1)/2+edge);
+});
+
+test('random launches favor land on common descents while keeping some ocean routes',()=>{
+  const rng=random(124);
+  for(const distance of [1750,292000,460000]){
+    let land=0;
+    for(let i=0;i<100;i++){
+      const origin=atlas.launch(rng);
+      if(atlas.local(origin)(origin.x,origin.z-distance)>0)land++;
+    }
+    assert.ok(land>70&&land<100);
+  }
 });
 
 test('local ridges and dunes add distinct relief without changing the waterline',()=>{

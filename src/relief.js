@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {directionAt,launchFrame} from './globe.js';
+import {directionAt,launchFrame,randomOrigin} from './globe.js';
 
 const w=8192,h=w/2;
 
@@ -35,5 +35,26 @@ export function relief(bytes){
     const frame=launchFrame(origin);
     return (x,z,region)=>sample(directionAt(frame,x-origin.x,z-origin.z,n),region);
   }
-  return {texture,sample,local,setClimate:map=>{climate=map}};
+  // Favor a view of land on the usual vertical, forward-dive and
+  // coasting paths. Keep some completely unrestricted launches.
+  function launch(random=Math.random){
+    let origin=randomOrigin(random);
+    if(random()<.12)return origin;
+    let best=origin,score=-1;
+    for(let i=0;i<48;i++){
+      const ground=local(origin);
+      let rank=0;
+      for(const distance of [1750,292000,460000]){
+        const y=origin.z-distance;
+        const elevation=ground(origin.x,y);
+        if(elevation<=0)continue;
+        rank+=1+Math.min(.45,Math.abs(elevation-ground(origin.x+6000,y))/800);
+      }
+      if(rank>score){best=origin;score=rank}
+      if(rank>=3)break;
+      origin=randomOrigin(random);
+    }
+    return best;
+  }
+  return {texture,sample,local,launch,setClimate:map=>{climate=map}};
 }
